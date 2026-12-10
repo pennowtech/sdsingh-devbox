@@ -1,0 +1,111 @@
+# sdsingh-devbox
+
+My Neovim + tmux development setup for Ubuntu and WSL2: editor, git, tasks, AI assistants and terminal, installed with one command.
+A setup panel (`Space P`) adapts it to your own projects, keys and accounts.
+
+![Editor with file explorer, code and a finished build task](docs/screenshots/editor.png)
+
+## What you get
+
+- **Everyday keys:** `Ctrl+P` files, `Ctrl+Shift+F` search with match case / whole word / regex and include / exclude, `Ctrl+Shift+B` tasks, `Alt+Z` wrap, right-click menus.
+- **Tasks with your own keys:** one `.sdsingh/tasks.json` per project. Existing `.vscode/tasks.json` and Zed `.zed/tasks.json` files work too, and can be imported. A task panel shows the runs.
+- **Git:** diff view with stage / discard / *Add to .gitignore* on right-click, branch graph, lazygit, worktrees (opens the right worktree instead of failing).
+- **AI:** GitHub Copilot (github.com or Enterprise), Claude Code and Codex, in a chat sidebar and as CLI panels.
+- **Project environment:** `.sdsingh/env.sh` or `.envrc` is loaded for everything started from Neovim, so commit hooks find the tools in your venv or SDK.
+- **C/C++:** clangd set up for cross-compiler SDKs, CMake presets and git worktrees.
+- **Help built in:** `Space h` shows every shortcut in tabs, searchable. It's generated from [KEYMAPS.md](nvim/KEYMAPS.md).
+- **tmux:** themes that follow Neovim's, session restore after reboot, pop-up switcher and lazygit, CPU / RAM / weather in the status bar.
+
+| Setup panel (`Space P`) | Diff view with right-click menu |
+|---|---|
+| ![Setup panel](docs/screenshots/setup-panel.png) | ![Diff view](docs/screenshots/diff-view.png) |
+| **Every shortcut (`Space h`)** | **Start screen** |
+| ![Help](docs/screenshots/help.png) | ![Start screen](docs/screenshots/dashboard.png) |
+
+## Install
+
+Made for Ubuntu 24.04 (native or WSL2). Your terminal needs a [Nerd Font](https://www.nerdfonts.com/); the screenshots use JetBrainsMono Nerd Font.
+
+```sh
+git clone https://github.com/pennowtech/sdsingh-devbox.git ~/sdsingh-devbox
+bash ~/sdsingh-devbox/install.sh
+```
+
+What it does:
+
+1. Links the configs into place: `~/.config/nvim`, `~/.tmux.conf`, lazygit, markdownlint, a few scripts in `~/.local/bin`. Anything already there is moved to `*.bak-<date>` first.
+2. Installs Neovim 0.12, lazygit, Node.js, the AI CLIs, tmux plugins, Neovim plugins (pinned in `lazy-lock.json`) and language servers. It asks for your password once, for `apt`, and takes about 15 minutes.
+3. Adds a small snippet to `~/.zshrc`. Your tokens go in `~/.zshrc.local`, which is never part of this repo.
+
+Only want the configs? Run `bash install.sh --config-only` (no downloads) or `--link-only`.
+
+Windows Terminal settings (font, keys that must reach Neovim) and the full walkthrough are in [NEW-MACHINE.md](nvim/setup/NEW-MACHINE.md).
+
+## First steps
+
+| Press | For |
+|---|---|
+| `Space P` | **Setup panel**: project tasks and keys, environment file, Copilot / Claude / Codex sign-in, default chat, C/C++ compilers, weather city |
+| `Space h` | Every shortcut, by topic |
+| `Ctrl+Shift+B` | Run a task |
+| `Space g g` / `Space g v` | lazygit / diff view of your changes |
+| `Space i 1` / `2` / `3` | AI chat with Copilot / Claude Code / Codex |
+
+## Make it yours
+
+Nothing personal lives in the config itself, so you can pull updates without conflicts:
+
+| What | Where |
+|---|---|
+| Your choices (Copilot host, default chat, compilers, weather …) | `~/.config/sdsingh/settings.json`, written by `Space P` |
+| A project's tasks and their keys | `<project>/.sdsingh/tasks.json` |
+| A project's environment (venv, SDK) | `<project>/.sdsingh/env.sh` or `<project>/.envrc` |
+| Tokens | `~/.zshrc.local` (only readable by you) |
+
+A project tasks file looks like this. `Space P` creates a commented example, or imports your `.zed` / `.vscode` tasks.
+
+```jsonc
+{
+  "tasks": [
+    { "label": "Build", "command": "cmake --build build -j", "keys": "alt-r b" },
+    { "label": "Test", "command": "ctest", "args": ["--output-on-failure"], "cwd": "${workspaceFolder}/build", "keys": "<leader>pt" }
+  ],
+  "groups": { "alt-r": "tasks" }
+}
+```
+
+Save the file and the keys change at once. Fields, variables and key styles: [KEYMAPS.md → Project tasks file](nvim/KEYMAPS.md#project-tasks-file-sdsinghtasksjson).
+
+To change the config itself, edit the files in `~/sdsingh-devbox` (that's where the links point), e.g. `nvim/lua/plugins/` for plugins and `nvim/lua/config/keymaps.lua` for keys. See [KEYMAPS.md → Customising](nvim/KEYMAPS.md#customising).
+
+## Layout
+
+```text
+install.sh          links everything, then runs nvim/setup/install.sh
+nvim/               -> ~/.config/nvim   (Neovim config, KEYMAPS.md, setup/)
+tmux/               -> ~/.tmux.conf, ~/.config/tmux/theme-setup.conf
+lazygit/            -> ~/.config/lazygit/config.yml
+markdownlint/       -> ~/.config/markdownlint/
+bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs)
+docs/screenshots/   the images above
+```
+
+## Credits
+
+Based on [LazyVim](https://github.com/LazyVim/LazyVim), then heavily customized for my own needs. It also builds on
+[Neovim](https://neovim.io),
+[snacks.nvim](https://github.com/folke/snacks.nvim),
+[diffview.nvim](https://github.com/sindrets/diffview.nvim),
+[overseer.nvim](https://github.com/stevearc/overseer.nvim),
+[codecompanion.nvim](https://github.com/olimorris/codecompanion.nvim),
+[claudecode.nvim](https://github.com/coder/claudecode.nvim),
+[sidekick.nvim](https://github.com/folke/sidekick.nvim),
+[nvim-scrollview](https://github.com/dstein64/nvim-scrollview),
+[lazygit](https://github.com/jesseduffield/lazygit),
+[delta](https://github.com/dandavison/delta),
+[tpm](https://github.com/tmux-plugins/tpm) and
+[catppuccin/tmux](https://github.com/catppuccin/tmux), with weather from [Open-Meteo](https://open-meteo.com).
+
+## License
+
+[Apache-2.0](LICENSE)

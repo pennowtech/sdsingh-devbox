@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Current weather for the tmux status bar (Open-Meteo, no API key). Cached 15 min; prints the
+# last value when offline. Location: "weather" in ~/.config/sdsingh/settings.json, set it with
+# Space P -> Weather in Neovim, or by hand: "weather": { "name": "Paris", "lat": 48.85, "lon": 2.35 }
+# Prints nothing when no location is set.
+SETTINGS="${XDG_CONFIG_HOME:-$HOME/.config}/sdsingh/settings.json"
+read -r LAT LON NAME < <(python3 - "$SETTINGS" 2>/dev/null <<'PY'
+import json, re, sys
+try:
+    text = open(sys.argv[1]).read()
+    text = re.sub(r'^\s*//.*$', '', text, flags=re.M)
+    w = json.loads(text).get("weather") or {}
+    print(w["lat"], w["lon"], w.get("name", ""))
+except Exception:
+    pass
+PY
+)
+[ -n "$LAT" ] || exit 0
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tmux-weather"
+mkdir -p "$(dirname "$CACHE")"
+if [ -f "$CACHE" ] && [ $(( $(date +%s) - $(stat -c %Y "$CACHE") )) -lt 900 ]; then cat "$CACHE"; exit; fi
+json=$(curl -fsS --max-time 4 "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,weather_code,is_day&timezone=auto") || { cat "$CACHE" 2>/dev/null; exit; }
+out=$(python3 -c '
+import json,sys
+c=json.loads(sys.argv[1])["current"]; w=c["weather_code"]; day=c["is_day"]
+icon = ("☀" if day else "☾") if w==0 else "🌤" if w in (1,2) else "☁" if w==3 else "🌫" if w in (45,48) \
+  else "🌦" if w in (51,53,55,56,57,80,81,82) else "🌧" if w in (61,63,65,66,67) else "❄" if w in (71,73,75,77,85,86) \
+  else "⛈" if w>=95 else "·"
+t=round(c["temperature_2m"]); print(f"{icon} {t}°C {sys.argv[2]}".rstrip())' "$json" "$NAME") && echo "$out" | tee "$CACHE"

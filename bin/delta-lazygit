@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# delta for lazygit, coloured to match the current theme.
+#  * lazygit inside Neovim ($NVIM set): uses Neovim's light/dark setting and its
+#    diff colours (DiffAdd / DiffDelete / DiffText); code colours come from the
+#    theme's terminal palette (--syntax-theme=ansi), so nothing is invisible.
+#  * elsewhere (e.g. tmux pop-up Ctrl+B g): light or dark from the tmux theme.
+mode=dark add=- del=- adde=- dele=- lnr=-
+if [ -n "${NVIM:-}" ] && v=$(timeout 1 nvim --server "$NVIM" --remote-expr 'v:lua.DeltaColors()' 2>/dev/null) && [ -n "$v" ]; then
+  read -r mode add del adde dele lnr <<<"$v"
+elif grep -q 'catppuccin_flavor "latte"' "$HOME/.config/tmux/theme.conf" 2>/dev/null; then
+  mode=light
+fi
+args=(--"$mode" --syntax-theme=ansi)
+[ "$add" != - ]  && args+=(--plus-style="syntax $add")
+[ "$del" != - ]  && args+=(--minus-style="syntax $del")
+[ "$adde" != - ] && args+=(--plus-emph-style="syntax bold $adde")
+[ "$dele" != - ] && args+=(--minus-emph-style="syntax bold $dele")
+[ "$lnr" != - ]  && args+=(--line-numbers-zero-style="$lnr")
+exec delta "${args[@]}" "$@"

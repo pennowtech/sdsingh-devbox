@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# tmux pop-up switcher (Prefix f / Prefix s): every session, window and pane in one
+# list with a live preview.  Enter = go there · type a new name + Enter = new session
+# Ctrl+X = close the selected session/window/pane · Ctrl+R = rename · Esc = cancel
+set -u
+self="$0"
+
+list() {
+  tmux list-panes -a -F '#{session_name}	#{window_index}	#{window_name}	#{pane_index}	#{pane_id}	#{pane_current_command}	#{b:pane_current_path}	#{?pane_active,1,}	#{?window_active,1,}	#{?session_attached,1,}	#{session_windows}	#{window_panes}' |
+  awk -F'\t' -v cur="$(tmux display -p '#S')" '
+    $1 != s { s=$1; w="";
+      mark = ($1==cur) ? "  ◀ you are here" : ($10=="1" ? "  (open elsewhere)" : "")
+      printf "S|%s\t\033[1;35m %s\033[0m  \033[2m%s window%s\033[0m%s\n", $1, $1, $11, ($11=="1"?"":"s"), mark }
+    $2 != w { w=$2
+      printf "W|%s:%s\t    \033[1;34m󰖯 %s %s\033[0m%s\n", $1, $2, $2, $3, ($9=="1" ? " \033[2m(active)\033[0m" : "") }
+    { if ($12 > 1) printf "P|%s\t        \033[36m %s\033[0m %s  \033[2m%s\033[0m%s\n", $5, $4, $6, $7, ($8=="1" ? " \033[2m(active)\033[0m" : "") }'
+}
+
+target() { # S|name -> =name: , W|s:i -> =s:i , P|%id -> %id
+  local t="${1#?|}"
+  case "$1" in S\|*) echo "=$t:" ;; W\|*) echo "=$t" ;; *) echo "$t" ;; esac
+}
+
+case "${1:-}" in
+  list) list; exit ;;
+  preview) tmux capture-pane -ep -t "$(target "$2")" 2>/dev/null | tail -n "${FZF_PREVIEW_LINES:-40}"; exit ;;
+  kill)
+    case "$2" in
+      S\|*) tmux kill-session -t "=${2#S|}" ;;
+      W\|*) tmux kill-window -t "=${2#W|}" ;;
+      P\|*) tmux kill-pane -t "${2#P|}" ;;
+    esac; exit ;;
+  rename)
+    read -rp "New name: " n </dev/tty; [ -z "$n" ] && exit
+    case "$2" in
+      S\|*) tmux rename-session -t "=${2#S|}" "$n" ;;
+      W\|*) tmux rename-window -t "=${2#W|}" "$n" ;;
+      P\|*) tmux select-pane -t "${2#P|}" -T "$n" ;;
+    esac; exit ;;
+esac
+
+out=$(list | fzf --ansi --reverse --no-sort --delimiter='\t' --with-nth=2 --print-query \
+  --prompt='  go to › ' --pointer='▶' \
+  --header=$'Enter go · Ctrl+X close · Ctrl+R rename · new name + Enter = new session · Esc cancel\n' \
+  --preview="'$self' preview {1}" --preview-window='right,55%,border-left' \
+  --bind="ctrl-x:execute-silent('$self' kill {1})+reload('$self' list)" \
+  --bind="ctrl-r:execute('$self' rename {1})+reload('$self' list)")
+query=$(sed -n 1p <<<"$out"); sel=$(sed -n 2p <<<"$out")
+
+if [ -n "$sel" ]; then
+  t=$(target "${sel%%$'\t'*}")
+  tmux switch-client -t "$t"
+  case "$sel" in P\|*) tmux select-window -t "$t"; tmux select-pane -t "$t" ;; W\|*) tmux select-window -t "$t" ;; esac
+elif [ -n "$query" ]; then
+  tmux has-session -t "=$query" 2>/dev/null || tmux new-session -d -s "$query" -c "$HOME"
+  tmux switch-client -t "=$query"
+fi

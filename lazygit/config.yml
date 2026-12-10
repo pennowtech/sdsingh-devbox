@@ -1,0 +1,40 @@
+# lazygit config  (inside Neovim: <leader>gg; standalone: `lazygit`)
+gui:
+  nerdFontsVersion: "3"
+  showFileTree: true
+  showRandomTip: false
+  sidePanelWidth: 0.3
+os:
+  editPreset: nvim-remote # `e` on a file opens it in the running Neovim
+git:
+  # Diffs through delta, coloured like the current theme (~/.local/bin/delta-lazygit). Press | in lazygit to switch between the two views.
+  diffRenderers:
+    - command: delta-lazygit --paging=never --side-by-side --line-numbers # side by side
+    - command: delta-lazygit --paging=never --line-numbers # one column
+  autoFetch: true
+  parseEmoji: true
+promptToReturnFromSubprocess: false
+# X = open the selected file / commit / branch as a side-by-side diff in Neovim.
+# lazygit hides meanwhile; closing the diff (q) brings it back where you were.
+# Only works when lazygit runs inside Neovim (Space g g).
+customCommands:
+  - key: "X"
+    context: "files"
+    description: "Side-by-side diff in Neovim"
+    command: "nvim --server \"$NVIM\" --remote-expr \"v:lua.LazygitDiff('file', '{{.SelectedPath}}', '$(pwd)')\""
+  - key: "X"
+    context: "commits"
+    description: "Side-by-side diff in Neovim (select 2 commits with v first to compare them)"
+    command: "nvim --server \"$NVIM\" --remote-expr \"v:lua.LazygitDiff('range', '{{.SelectedCommitRange.From}}', '{{.SelectedCommitRange.To}}', '$(pwd)')\""
+  - key: "X"
+    context: "subCommits"
+    description: "Side-by-side diff in Neovim (select 2 commits with v first to compare them)"
+    command: "nvim --server \"$NVIM\" --remote-expr \"v:lua.LazygitDiff('range', '{{.SelectedCommitRange.From}}', '{{.SelectedCommitRange.To}}', '$(pwd)')\""
+  - key: "X"
+    context: "commitFiles"
+    description: "Side-by-side diff in Neovim"
+    command: "nvim --server \"$NVIM\" --remote-expr \"v:lua.LazygitDiff('commitfile', '{{.SelectedCommit.Hash}}', '{{.SelectedCommitFile.Name}}', '$(pwd)')\""
+  - key: "X"
+    context: "localBranches"
+    description: "Diff this branch vs current, in Neovim"
+    command: "nvim --server \"$NVIM\" --remote-expr \"v:lua.LazygitDiff('branch', '{{.SelectedLocalBranch.Name}}', '$(pwd)')\""

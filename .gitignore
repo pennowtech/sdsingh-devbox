@@ -1,0 +1,8 @@
+# backups made by install.sh / the setup panel
+*.bak-*
+# bundles from nvim/setup/export.sh, and project files packed into them (private)
+*.tgz
+nvim/setup/project-files/
+# per-machine state (never part of the shared config)
+tmux/theme.conf
+settings.json

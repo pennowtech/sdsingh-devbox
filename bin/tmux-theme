@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# tmux theme switcher (Prefix T): live preview, remembered across restarts.
+#   tmux-theme pick            pop-up picker (Enter keep · Esc go back)
+#   tmux-theme apply <name>    switch now
+#   tmux-theme list | current
+#   tmux-theme nvim <colorscheme> <dark|light>   used by Neovim when "follow Neovim" is on
+# Themes are catppuccin flavours, or catppuccin with another theme's colours.
+DIR="$HOME/.config/tmux"; STATE="$DIR/theme.conf"; FOLLOW="$DIR/theme-follow-nvim"
+mkdir -p "$DIR"
+
+#            kind  bg      fg      red     peach   yellow  green   teal    blue    mauve   pink    surface0 surface1 surface2 overlay0 mantle  crust   subtext
+declare -A P=(
+  [tokyonight-night]="dark #1a1b26 #c0caf5 #f7768e #ff9e64 #e0af68 #9ece6a #73daca #7aa2f7 #bb9af7 #ff007c #292e42 #3b4261 #545c7e #565f89 #16161e #0c0e14 #a9b1d6"
+  [tokyonight-day]="light #e1e2e7 #3760bf #f52a65 #b15c00 #8c6c3e #587539 #118c74 #2e7de9 #9854f1 #d20065 #c4c8da #b6bfe2 #a8aecb #848cb5 #d0d5e3 #c4c8da #6172b0"
+  [rose-pine]="dark #191724 #e0def4 #eb6f92 #ebbcba #f6c177 #9ccfd8 #9ccfd8 #31748f #c4a7e7 #ebbcba #26233a #403d52 #524f67 #6e6a86 #16141f #11101a #908caa"
+  [rose-pine-dawn]="light #faf4ed #575279 #b4637a #d7827e #ea9d34 #56949f #56949f #286983 #907aa9 #d7827e #dfdad9 #cecacd #b8b3b8 #9893a5 #f2e9e1 #e8ddd4 #797593"
+  [kanagawa-wave]="dark #1f1f28 #dcd7ba #e46876 #ffa066 #e6c384 #98bb6c #7aa89f #7e9cd8 #957fb8 #d27e99 #2a2a37 #363646 #54546d #727169 #16161d #0d0c0c #c8c093"
+  [kanagawa-lotus]="light #f2ecbc #545464 #c84053 #cc6d00 #77713f #6f894e #597b75 #4d699b #624c83 #b35b79 #e5ddb0 #dcd5ac #c7c7aa #8a8980 #e7dba0 #e4d794 #43436c"
+  [monokai-pro]="dark #2d2a2e #fcfcfa #ff6188 #fc9867 #ffd866 #a9dc76 #78dce8 #78dce8 #ab9df2 #ff6188 #403e41 #5b595c #727072 #939293 #221f22 #19181a #c1c0c0"
+  [monokai-pro-light]="light #faf4f2 #29242a #e14775 #e16032 #cc7a0a #269d69 #1c8ca8 #1c8ca8 #7058be #e14775 #e0dad8 #d3cdcc #bfb9ba #a59fa0 #ede7e5 #e3dddb #706b6e"
+  [github-dark]="dark #0d1117 #e6edf3 #ff7b72 #ffa657 #d29922 #3fb950 #39c5cf #58a6ff #bc8cff #ff9bce #21262d #30363d #484f58 #6e7681 #010409 #000000 #8b949e"
+  [github-light]="light #ffffff #1f2328 #cf222e #bc4c00 #9a6700 #1a7f37 #1b7c83 #0969da #8250df #bf3989 #eaeef2 #d0d7de #afb8c1 #8c959f #f6f8fa #eaeef2 #656d76"
+  [onedark]="dark #282c34 #abb2bf #e86671 #d19a66 #e5c07b #98c379 #56b6c2 #61afef #c678dd #c678dd #31353f #393f4a #4b5263 #5c6370 #21252b #1b1f27 #828997"
+  [nord]="dark #2e3440 #eceff4 #bf616a #d08770 #ebcb8b #a3be8c #8fbcbb #81a1c1 #b48ead #b48ead #3b4252 #434c5e #4c566a #616e88 #272c36 #222730 #d8dee9"
+  [gruvbox]="dark #282828 #ebdbb2 #fb4934 #fe8019 #fabd2f #b8bb26 #8ec07c #83a598 #d3869b #d3869b #3c3836 #504945 #665c54 #7c6f64 #1d2021 #161819 #d5c4a1"
+  [material]="dark #263238 #eeffff #f07178 #f78c6c #ffcb6b #c3e88d #89ddff #82aaff #c792ea #f07178 #2e3c43 #37474f #546e7a #607b8b #1e272c #192227 #b0bec5"
+  [vscode]="dark #1e1e1e #d4d4d4 #f44747 #ce9178 #dcdcaa #6a9955 #4ec9b0 #569cd6 #c586c0 #c586c0 #2d2d2d #3c3c3c #505050 #6a6a6a #181818 #111111 #9d9d9d"
+)
+ORDER=(catppuccin-mocha catppuccin-macchiato catppuccin-frappe catppuccin-latte
+       tokyonight-night tokyonight-day rose-pine rose-pine-dawn kanagawa-wave kanagawa-lotus
+       monokai-pro monokai-pro-light github-dark github-light onedark nord gruvbox material vscode)
+
+current() { sed -n 's/^# theme: //p' "$STATE" 2>/dev/null | head -1 | grep . || echo catppuccin-mocha; }
+known() { [[ " ${ORDER[*]} " == *" $1 "* ]]; }
+
+reload() { # forget the old colours, then rebuild theme + status bar
+  tmux show -g 2>/dev/null | awk '$1 ~ /^@(thm_|_ctp|catppuccin_|cpu_|ram_)/ {print $1}' |
+    while read -r o; do tmux set -gu "$o"; done
+  tmux source-file "$DIR/theme-setup.conf"
+  tmux run-shell "$HOME/.tmux/plugins/tmux-cpu/cpu.tmux" 2>/dev/null           # fill in CPU / RAM
+  tmux run-shell "$HOME/.tmux/plugins/tmux-continuum/continuum.tmux" 2>/dev/null # keep auto-save
+  tmux refresh-client -S 2>/dev/null
+}
+
+apply() {
+  local name="$1"; known "$name" || return 0
+  {
+    echo "# theme: $name"
+    echo "# written by ~/.local/bin/tmux-theme (Prefix T) — don't edit by hand"
+    if [[ $name == catppuccin-* ]]; then
+      echo "set -g @catppuccin_flavor \"${name#catppuccin-}\""
+    else
+      read -r kind bg fg red peach yellow green teal blue mauve pink s0 s1 s2 ov mantle crust sub <<<"${P[$name]}"
+      echo "set -g @catppuccin_flavor \"$([ "$kind" = light ] && echo latte || echo mocha)\""
+      for kv in bg=$bg fg=$fg red=$red maroon=$red peach=$peach rosewater=$peach yellow=$yellow green=$green \
+                teal=$teal sky=$teal blue=$blue sapphire=$blue mauve=$mauve lavender=$mauve pink=$pink flamingo=$pink \
+                surface_0=$s0 surface_1=$s1 surface_2=$s2 overlay_0=$ov overlay_1=$ov overlay_2=$sub \
+                subtext_0=$sub subtext_1=$sub mantle=$mantle crust=$crust; do
+        echo "set -g @thm_${kv%%=*} \"${kv#*=}\""
+      done
+    fi
+  } >"$STATE"
+  reload
+}
+
+# Neovim colorscheme -> closest tmux theme
+from_nvim() {
+  local n="$1" bg="${2:-dark}" t=""
+  case "$n" in
+    catppuccin-latte|catppuccin-frappe|catppuccin-macchiato|catppuccin-mocha) t=$n ;;
+    catppuccin) t=$([ "$bg" = light ] && echo catppuccin-latte || echo catppuccin-mocha) ;;
+    tokyonight-day) t=tokyonight-day ;;  tokyonight*) t=tokyonight-night ;;
+    rose-pine-dawn) t=rose-pine-dawn ;;  rose-pine*) t=$([ "$bg" = light ] && echo rose-pine-dawn || echo rose-pine) ;;
+    kanagawa-lotus) t=kanagawa-lotus ;;  kanagawa*) t=$([ "$bg" = light ] && echo kanagawa-lotus || echo kanagawa-wave) ;;
+    monokai-pro-light) t=monokai-pro-light ;; monokai*) t=monokai-pro ;;
+    github_light*|github-light*) t=github-light ;; github*) t=github-dark ;;
+    onedark*|onelight*) t=$([ "$bg" = light ] && echo github-light || echo onedark) ;;
+    material*) t=$([ "$bg" = light ] && echo github-light || echo material) ;;
+    vscode*) t=$([ "$bg" = light ] && echo github-light || echo vscode) ;;
+    nord*) t=nord ;; gruvbox*) t=$([ "$bg" = light ] && echo catppuccin-latte || echo gruvbox) ;;
+    *) t=$([ "$bg" = light ] && echo catppuccin-latte || echo catppuccin-mocha) ;;
+  esac
+  [ "$t" != "$(current)" ] && apply "$t"
+}
+
+pick() {
+  local orig pos=1 i=0 lines="" self="$0"
+  orig=$(current)
+  for n in "${ORDER[@]}"; do
+    i=$((i+1)); [ "$n" = "$orig" ] && pos=$i
+    if [ "$n" = "$orig" ]; then lines+="$n"$'\t'"● $n  (current)"$'\n'; else lines+="$n"$'\t'"  $n"$'\n'; fi
+  done
+  local f="off"; [ -f "$FOLLOW" ] && f="on"
+  lines+="follow"$'\t'"⟳ Follow Neovim's theme automatically: $f"$'\n'
+  sel=$(printf '%s' "$lines" | fzf --reverse --no-sort --delimiter='\t' --with-nth=2 \
+        --prompt='  theme › ' --pointer='▶' \
+        --header=$'↑↓ preview · Enter keep · Esc cancel (back to the old one)\n' \
+        --bind="load:pos($pos)" --bind="focus:execute-silent('$self' apply {1})")
+  sel=${sel%%$'\t'*}
+  if [ -z "$sel" ]; then
+    [ "$(current)" != "$orig" ] && apply "$orig"
+  elif [ "$sel" = follow ]; then
+    [ "$(current)" != "$orig" ] && apply "$orig"
+    if [ -f "$FOLLOW" ]; then rm -f "$FOLLOW"; tmux display "tmux theme: no longer follows Neovim"
+    else touch "$FOLLOW"; tmux display "tmux theme: now follows Neovim's theme"; fi
+  else
+    tmux display "tmux theme: $sel"
+  fi
+}
+
+case "${1:-pick}" in
+  pick) pick ;;
+  apply) apply "${2:-}" ;;
+  nvim) [ -f "$FOLLOW" ] && from_nvim "${2:-}" "${3:-dark}" ;;
+  list) printf '%s\n' "${ORDER[@]}" ;;
+  current) current ;;
+  *) echo "usage: tmux-theme [pick|apply <name>|list|current|nvim <name> <dark|light>]" >&2; exit 1 ;;
+esac
