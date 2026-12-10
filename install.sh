@@ -12,6 +12,8 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 # repo path -> where it goes
 LINKS=(
   "nvim:.config/nvim"
+  "shell/zshrc:.zshrc"
+  "shell/p10k.zsh:.p10k.zsh"
   "tmux/tmux.conf:.tmux.conf"
   "tmux/theme-setup.conf:.config/tmux/theme-setup.conf"
   "lazygit/config.yml:.config/lazygit/config.yml"

@@ -49,7 +49,7 @@ return {
           claude_code = function()
             return require("codecompanion.adapters").extend("claude_code", {
               -- uses claude-agent-acp (default). Needs CLAUDE_CODE_OAUTH_TOKEN:
-              -- run `claude setup-token` once and export the token in ~/.zshrc
+              -- run `claude setup-token` once and export the token in ~/.zshrc.local (Space P -> Claude Code)
             })
           end,
           codex = function()

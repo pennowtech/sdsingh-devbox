@@ -9,6 +9,8 @@ files=(
   .config/nvim                                 # Neovim / LazyVim config, KEYMAPS.md, this setup folder
   .config/markdownlint/.markdownlint-cli2.yaml # markdown lint rules
   .config/lazygit/config.yml                   # lazygit settings
+  .zshrc                                       # shell config (secrets live in ~/.zshrc.local, not packed)
+  .p10k.zsh                                    # powerlevel10k prompt
   .tmux.conf                                   # tmux config
   .config/tmux                                 # tmux theme + status bar, chosen theme
   .local/bin/tmux-theme                        # tmux theme picker (Prefix T)

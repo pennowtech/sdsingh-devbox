@@ -27,8 +27,11 @@ bash ~/sdsingh-devbox/install.sh
 
 Steps 3–6 take about 15 minutes, most of it downloads.
 
-> If the new machine already has its own `~/.config/nvim` or `~/.tmux.conf`, back them up before step 3, because unpacking overwrites them:
-> `mv ~/.config/nvim ~/.config/nvim.old; mv ~/.tmux.conf ~/.tmux.conf.old`
+> **Company network?** If downloads fail with *"server certificate verification failed"*, your network inspects HTTPS (e.g. Zscaler) and the new Ubuntu doesn't trust its certificate yet. Get the company's root certificates (`.crt` files; IT has them, or copy them from `/usr/local/share/ca-certificates/` on a machine that works), then before installing:
+> `sudo cp *.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates`
+
+If the new machine already has its own `~/.config/nvim` or `~/.tmux.conf`, back them up before step 3, because unpacking overwrites them (the GitHub install moves them aside by itself):
+`mv ~/.config/nvim ~/.config/nvim.old; mv ~/.tmux.conf ~/.tmux.conf.old`
 
 ---
 
@@ -47,6 +50,7 @@ Steps 3–6 take about 15 minutes, most of it downloads.
 | `~/.local/bin/tmux-switch` | tmux pop-up switcher (`Ctrl+B s`) |
 | `~/.local/bin/tmux-weather` | Weather in the tmux status bar |
 | `~/.local/share/nvim/colorscheme` | The theme you last picked |
+| `~/.zshrc`, `~/.p10k.zsh` | Shell config (oh-my-zsh, powerlevel10k prompt, zoxide, fzf, eza, the `t` command); no secrets: those live in `~/.zshrc.local` |
 | `~/.config/sdsingh/settings.json` | Your setup-panel choices (`Space P`): Copilot host, default chat, C/C++ compilers, … No secrets |
 | Your projects' `.sdsingh/`, `.zed/` and `.envrc` | Local, git-ignored files: tasks and keys (`.sdsingh/tasks.json`, `.zed/`) and the environment for commit hooks (`.envrc`). Packed as `setup/project-files/<project>/`, **not** into `~/Work` (so cloning still works). List the projects in the settings file: `"export": { "projects": ["Work/my-project"] }` |
 
@@ -54,14 +58,13 @@ Two files in `setup/` are templates, not copied as-is:
 
 | File | What it is |
 |---|---|
-| `setup/zshrc-snippet.sh` | The lines `install.sh` adds to `~/.zshrc`: PATH, nvm, `vim` alias, `GH_HOST` (from the settings file, for GitHub Enterprise), the `t` command |
 | `setup/windows-terminal.json` | The Windows Terminal parts to merge by hand ([step 5](#5-windows-side)) |
 
 ## 2. What is not copied (and why)
 
 | Not copied | Instead |
 |---|---|
-| Your `~/.zshrc` | It holds secrets (tokens) and machine-specific lines. Only the snippet above is added. |
+| Your `~/.zshrc.local` | Your own shell lines and secrets (tokens). Copy the lines you need by hand; log in again for tokens. |
 | Tokens, logins (`~/.claude`, `~/.codex`, `~/.copilot`, Copilot sign-in) | Log in again ([step 4](#4-log-in)). Never copy these folders. |
 | Neovim plugins (`~/.local/share/nvim/lazy`) | Re-downloaded at the exact same versions from `lazy-lock.json` |
 | Language servers and linters (Mason) | Re-installed by `install.sh` |
@@ -75,13 +78,13 @@ It's safe to run again: finished steps are skipped, and any file it changes is k
 
 | Step | Installs |
 |---|---|
-| System packages | git, curl, ripgrep, fd, fzf, tmux, xclip, python3, cmake, clangd, bat, delta (side-by-side diffs in lazygit), build tools |
+| System packages | git, curl, ripgrep, fd, fzf, tmux, xclip, python3, cmake, clangd, bat, delta (side-by-side diffs in lazygit), zsh, zoxide, eza, tree, build tools |
 | Neovim | v0.12.2 into `/opt/nvim-linux-x86_64` |
 | lazygit | v0.67.0 into `~/.local/bin` |
 | Node.js | v26 via nvm (needed by the AI tools and some language servers) |
 | AI tools (npm) | `codex`, `codex-acp`, `claude-agent-acp` (Claude in the chat sidebar), `copilot` |
 | Claude Code | Official installer, falling back to npm |
-| Shell | Adds `setup/zshrc-snippet.sh` to `~/.zshrc` once, and creates `~/.zshrc.local` (private, for tokens) |
+| Shell | oh-my-zsh, powerlevel10k, zsh-autosuggestions, zsh-syntax-highlighting; makes zsh your login shell; creates `~/.zshrc.local` (private, for your own lines and tokens) |
 | tmux plugins | TPM plus catppuccin, resurrect, continuum, yank, cpu, navigator |
 | Neovim plugins | `:Lazy! restore` (versions from `lazy-lock.json`) |
 | Mason tools | clangd, clang-format, neocmakelsp, cmakelang, cmakelint, lua-language-server, stylua, shfmt, marksman, markdownlint-cli2, markdown-toc, copilot-language-server, tree-sitter-cli |
@@ -158,4 +161,4 @@ cd ~/sdsingh-devbox && git add -A && git commit -m "…" && git push   # on one 
 cd ~/sdsingh-devbox && git pull                                       # on the other
 ```
 
-Not in the repo, by design: `~/.config/sdsingh/settings.json` (your choices), the picked tmux theme (`~/.config/tmux/theme.conf`), your projects' local files, and of course `~/.zshrc` / `~/.zshrc.local`. Move those with the bundle (`export.sh`) when needed.
+Not in the repo, by design: `~/.config/sdsingh/settings.json` (your choices), the picked tmux theme (`~/.config/tmux/theme.conf`), your projects' local files, and of course `~/.zshrc.local` (your own lines and tokens). Move those with the bundle (`export.sh`) when needed.

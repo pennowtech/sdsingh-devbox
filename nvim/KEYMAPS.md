@@ -979,9 +979,24 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/plugins/ai-claudecode.lua` | Claude Code panel |
 | `lua/plugins/ai-sidekick.lua` | CLI agents panel, next-edit suggestions |
 
-Outside Neovim: `~/.config/lazygit/config.yml`, `~/.config/markdownlint/.markdownlint-cli2.yaml`, `GH_HOST` (set from the settings file by the shell snippet), and the Windows Terminal `settings.json`.
+Outside Neovim: `~/.zshrc` and `~/.p10k.zsh` (shell, see [Shell](#shell)), `~/.config/lazygit/config.yml`, `~/.config/markdownlint/.markdownlint-cli2.yaml`, and the Windows Terminal `settings.json`. All of them are links into the `sdsingh-devbox` checkout.
 
 ---
+
+## Shell
+
+zsh with oh-my-zsh and the powerlevel10k prompt ⭐. The config is `~/.zshrc` (shared); put your own lines and tokens in `~/.zshrc.local`, which is sourced last and never shared.
+
+| Key | Does |
+|---|---|
+| `t` / `t name` | tmux session for the current folder / named session: opens it or re-attaches ⭐ |
+| `z part-of-name` | Jump to a folder you've visited (zoxide) ⭐ |
+| `Ctrl+R` | Search command history (fzf) ⭐ |
+| `Ctrl+T` / `Alt+C` | Pick a file to insert / a folder to `cd` into (fzf, with preview; `Ctrl+/` toggles it) ⭐ |
+| `ls`, `ll`, `la`, `tree` | Listings with icons and git status (eza) ⭐ |
+| `→` or `End` | Accept the grey suggestion from your history (zsh-autosuggestions) ⭐ |
+| `vim` | Opens Neovim |
+| `p10k configure` | Change the prompt style (saved to `~/.p10k.zsh`) |
 
 ## Setup panel
 

@@ -33,9 +33,9 @@ bash ~/sdsingh-devbox/install.sh
 
 What it does:
 
-1. Links the configs into place: `~/.config/nvim`, `~/.tmux.conf`, lazygit, markdownlint, a few scripts in `~/.local/bin`. Anything already there is moved to `*.bak-<date>` first.
+1. Links the configs into place: `~/.config/nvim`, `~/.zshrc`, `~/.p10k.zsh`, `~/.tmux.conf`, lazygit, markdownlint, a few scripts in `~/.local/bin`. Anything already there is moved to `*.bak-<date>` first.
 2. Installs Neovim 0.12, lazygit, Node.js, the AI CLIs, tmux plugins, Neovim plugins (pinned in `lazy-lock.json`) and language servers. It asks for your password once, for `apt`, and takes about 15 minutes.
-3. Adds a small snippet to `~/.zshrc`. Your tokens go in `~/.zshrc.local`, which is never part of this repo.
+3. Sets up the shell: zsh as your login shell, oh-my-zsh with the powerlevel10k prompt, autosuggestions, syntax highlighting, zoxide, fzf and eza. Your own lines and tokens go in `~/.zshrc.local`, which is never part of this repo.
 
 Only want the configs? Run `bash install.sh --config-only` (no downloads) or `--link-only`.
 
@@ -60,7 +60,7 @@ Nothing personal lives in the config itself, so you can pull updates without con
 | Your choices (Copilot host, default chat, compilers, weather …) | `~/.config/sdsingh/settings.json`, written by `Space P` |
 | A project's tasks and their keys | `<project>/.sdsingh/tasks.json` |
 | A project's environment (venv, SDK) | `<project>/.sdsingh/env.sh` or `<project>/.envrc` |
-| Tokens | `~/.zshrc.local` (only readable by you) |
+| Your own shell lines and tokens | `~/.zshrc.local` (only readable by you) |
 
 A project tasks file looks like this. `Space P` creates a commented example, or imports your `.zed` / `.vscode` tasks.
 
@@ -83,6 +83,7 @@ To change the config itself, edit the files in `~/sdsingh-devbox` (that's where 
 ```text
 install.sh          links everything, then runs nvim/setup/install.sh
 nvim/               -> ~/.config/nvim   (Neovim config, KEYMAPS.md, setup/)
+shell/              -> ~/.zshrc, ~/.p10k.zsh
 tmux/               -> ~/.tmux.conf, ~/.config/tmux/theme-setup.conf
 lazygit/            -> ~/.config/lazygit/config.yml
 markdownlint/       -> ~/.config/markdownlint/
@@ -104,7 +105,8 @@ Based on [LazyVim](https://github.com/LazyVim/LazyVim), then heavily customized 
 [lazygit](https://github.com/jesseduffield/lazygit),
 [delta](https://github.com/dandavison/delta),
 [tpm](https://github.com/tmux-plugins/tpm) and
-[catppuccin/tmux](https://github.com/catppuccin/tmux), with weather from [Open-Meteo](https://open-meteo.com).
+[catppuccin/tmux](https://github.com/catppuccin/tmux),
+[oh-my-zsh](https://ohmyz.sh) and [powerlevel10k](https://github.com/romkatv/powerlevel10k), with weather from [Open-Meteo](https://open-meteo.com).
 
 ## License
 

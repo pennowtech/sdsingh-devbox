@@ -1,0 +1,66 @@
+# sdsingh-devbox zsh config, linked to ~/.zshrc by install.sh.
+# Machine-specific lines and secrets (tokens) go in ~/.zshrc.local: it's sourced at the end
+# and never part of the repo. Prompt: powerlevel10k (`p10k configure` to change it, saved to ~/.p10k.zsh).
+
+# Powerlevel10k instant prompt. Keep at the top; anything that needs console input goes above it.
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# oh-my-zsh with the powerlevel10k theme and two plugins (installed by install.sh)
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
+[ -f "$ZSH/oh-my-zsh.sh" ] && source "$ZSH/oh-my-zsh.sh"
+[ -f "$HOME/.p10k.zsh" ] && source "$HOME/.p10k.zsh"
+
+# Programs installed outside apt: Neovim (/opt), lazygit and helpers (~/.local/bin), Node (nvm), Rust
+export PATH="$PATH:/opt/nvim-linux-x86_64/bin:$HOME/.local/bin"
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+[ -f "$HOME/.cargo/env" ] && source "$HOME/.cargo/env"
+# Node tools (Copilot, Claude, Codex) also trust the system's certificates, e.g. a company proxy's
+[ -f /etc/ssl/certs/ca-certificates.crt ] && export NODE_EXTRA_CA_CERTS=/etc/ssl/certs/ca-certificates.crt
+
+# zoxide: `z part-of-a-folder-name` jumps to folders you've visited
+command -v zoxide >/dev/null && eval "$(zoxide init zsh)"
+
+# fzf: Ctrl+R history, Ctrl+T files, Alt+C folders, with a preview (Ctrl+/ toggles it)
+[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ] && source /usr/share/doc/fzf/examples/key-bindings.zsh
+export FZF_DEFAULT_COMMAND='rg --files --hidden --glob "!{.git,node_modules}/*"'
+export FZF_DEFAULT_OPTS="
+  --height 40% --layout=reverse --border --inline-info
+  --color=fg:-1,bg:-1,hl:4 --color=fg+:7,bg+:0,hl+:4
+  --color=info:6,prompt:2,pointer:5 --color=marker:1,spinner:5,header:4
+  --preview 'bat --style=numbers --color=always --line-range :500 {} 2>/dev/null || tree -C {} 2>/dev/null || cat {} 2>/dev/null'
+  --bind 'ctrl-/:toggle-preview'
+"
+
+# eza: ls with icons and git status
+if command -v eza >/dev/null; then
+  alias ls="eza --icons=always --color=always --group-directories-first"
+  alias ll="eza -lh --icons=always --color=always --group-directories-first --git"
+  alias la="eza -lah --icons=always --color=always --group-directories-first --git"
+  alias tree="eza --tree --icons=always"
+fi
+alias vim="nvim"
+
+# GitHub Enterprise host for the Copilot CLI, from the setup panel (Neovim: Space P -> Copilot host)
+_sd_host=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.config/sdsingh/settings.json"))).get("copilot",{}).get("host",""))' 2>/dev/null)
+[ -n "$_sd_host" ] && [ "$_sd_host" != "github.com" ] && export GH_HOST="$_sd_host"
+unset _sd_host
+
+# tmux: `t` opens (or re-attaches to) a session for the current folder; `t name` for that session
+t() {
+  local s="${1:-$(basename "$PWD" | tr '.:' '__')}"
+  if [ -n "$TMUX" ]; then
+    tmux has-session -t "=$s" 2>/dev/null || tmux new -d -s "$s" -c "$PWD"
+    tmux switch-client -t "=$s"
+  else
+    tmux new -A -s "$s" -c "$PWD"
+  fi
+}
+
+# Your own lines and secrets, e.g. CLAUDE_CODE_OAUTH_TOKEN (Neovim: Space P -> Claude Code)
+[ -f "$HOME/.zshrc.local" ] && source "$HOME/.zshrc.local"
