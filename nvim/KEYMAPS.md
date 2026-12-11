@@ -628,6 +628,8 @@ Tasks plus their shortcut keys, in one file in the project ⭐. Create it with `
 
 Keep `.sdsingh/` out of git (`Space P` → *Keep .sdsingh out of git*), or commit it so your team shares the tasks.
 
+**Live status displays** ⭐: the task output is a real terminal, so a script that redraws its screen in place (move to the top with `\033[H`, clear the rest with `\033[J`, like `watch`) shows as a live dashboard in the task panel, e.g. the state of devices or services refreshed every second. Keep such a script next to the tasks file (`.sdsingh/`) and stop it from the task menu (right-click → *Stop Task*).
+
 ### Zed keymaps
 
 When a project has `.zed/keymap.json` or `.zed/keymap.example.json`, its task keys work in Neovim too ⭐. Press `Alt+r` and wait to see them. Once the project has `.sdsingh/tasks.json`, the task keys come from its `"keys"` fields instead: edit a key there and save, and the new key works at once (the old one stops).
