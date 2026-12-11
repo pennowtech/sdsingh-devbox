@@ -2,11 +2,14 @@
 --   * a task in the task panel        -> full task name, status, command, folder
 --   * a file in the file explorer     -> full file name and path
 --   * a file in the diff view's list  -> full file name, path and git status
+--   * code (a variable, function, type …) -> what the language server knows about it, like
+--     Zed / VS Code: its declaration, type and doc comment, plus any error or warning there
 -- Each "provider" turns (window, line) into tooltip lines; the first that answers wins.
 local M = {}
 local api = vim.api
 local MOUSEMOVE = vim.keycode("<MouseMove>")
 local DELAY = 300 -- ms the mouse must rest before a tooltip opens (VS Code-like)
+local CODE_DELAY = 500 -- code: a bit longer, so moving the mouse across code doesn't flash popups
 local tip = { win = nil, key = nil }
 local timer = assert(vim.uv.new_timer())
 
@@ -48,10 +51,116 @@ local function find(winid, lnum, winrow)
   end
 end
 
+------------------------------------------------------------ code hover ----
+
+-- the word under the mouse in a code window with a language server that can hover, as
+-- { key, buf, lnum (1-based), col (0-based byte) }
+local function code_target(pos)
+  if pos.winid == 0 or pos.line < 1 or not api.nvim_win_is_valid(pos.winid) then return end
+  if api.nvim_win_get_config(pos.winid).relative ~= "" then return end
+  local buf = api.nvim_win_get_buf(pos.winid)
+  if vim.bo[buf].buftype ~= "" or #vim.lsp.get_clients({ bufnr = buf, method = "textDocument/hover" }) == 0 then return end
+  local text = api.nvim_buf_get_lines(buf, pos.line - 1, pos.line, false)[1] or ""
+  local col = pos.column -- 1-based byte; past the end of the line there's no character
+  if not text:sub(col, col):match("[%w_]") then return end
+  local s = col
+  while s > 1 and text:sub(s - 1, s - 1):match("[%w_]") do s = s - 1 end
+  return { key = ("code:%d:%d:%d"):format(buf, pos.line, s), buf = buf, lnum = pos.line, col = col - 1, text = text }
+end
+
+-- errors / warnings covering that spot, as markdown lines
+local SEVERITY = { "Error", "Warning", "Info", "Hint" }
+local function diagnostic_lines(t)
+  local lines = {}
+  for _, d in ipairs(vim.diagnostic.get(t.buf, { lnum = t.lnum - 1 })) do
+    local last = d.end_lnum and d.end_lnum > d.lnum and math.huge or (d.end_col or d.col + 1)
+    if t.col >= d.col and t.col < math.max(last, d.col + 1) then
+      table.insert(lines, ("**%s**: %s"):format(SEVERITY[d.severity] or "Note", (d.message:gsub("\n", " "))))
+    end
+  end
+  if #lines > 0 then table.insert(lines, "---") end
+  return lines
+end
+
+local function open_code_tip(key, lines)
+  while lines[#lines] and (lines[#lines]:match("^%s*$") or lines[#lines] == "---") do table.remove(lines) end
+  while lines[1] and lines[1]:match("^%s*$") do table.remove(lines, 1) end
+  if #lines == 0 then return end
+  local titles = {} -- "### function foo" -> "function foo", shown as a title
+  for i, l in ipairs(lines) do
+    local h = l:match("^#+%s+(.*)")
+    if h then lines[i], titles[#titles + 1] = h, i end
+  end
+  local max_w = math.min(100, vim.o.columns - 4)
+  local width = 10
+  for _, l in ipairs(lines) do width = math.max(width, vim.fn.strdisplaywidth(l)) end
+  width = math.min(width, max_w)
+  local height = 0
+  for _, l in ipairs(lines) do height = height + math.max(1, math.ceil(vim.fn.strdisplaywidth(l) / width)) end
+  height = math.min(height, 20)
+  M.close()
+  local buf = api.nvim_create_buf(false, true)
+  api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.bo[buf].filetype = "markdown" -- code blocks get syntax colours
+  for _, i in ipairs(titles) do
+    api.nvim_buf_set_extmark(buf, api.nvim_create_namespace("hover_tip"), i - 1, 0, { end_col = #lines[i], hl_group = "Title" })
+  end
+  tip.win = api.nvim_open_win(buf, false, {
+    relative = "mouse", row = 1, col = 1, width = width, height = height,
+    style = "minimal", border = "rounded", focusable = false, zindex = 60, noautocmd = true,
+  })
+  vim.wo[tip.win].wrap = true
+  vim.wo[tip.win].conceallevel = 2 -- hide the ``` and ** markup
+  vim.wo[tip.win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder"
+  tip.key = key
+end
+
+local request_id = 0
+local function show_code_tip(t)
+  request_id = request_id + 1
+  local id = request_id
+  local diag = diagnostic_lines(t)
+  vim.lsp.buf_request_all(t.buf, "textDocument/hover", function(client)
+    return {
+      textDocument = { uri = vim.uri_from_bufnr(t.buf) },
+      position = { line = t.lnum - 1, character = vim.str_utfindex(t.text, client.offset_encoding, t.col, false) },
+    }
+  end, function(results)
+    -- only if the mouse is still on the same word and nothing newer was asked
+    if id ~= request_id then return end
+    local now = code_target(vim.fn.getmousepos())
+    if not now or now.key ~= t.key then return end
+    local lines = vim.list_extend({}, diag)
+    for _, r in pairs(results or {}) do
+      local contents = r.result and r.result.contents
+      if contents and not vim.tbl_isempty(contents) then
+        vim.list_extend(lines, vim.lsp.util.convert_input_to_markdown_lines(contents))
+        break
+      end
+    end
+    open_code_tip(t.key, lines)
+  end)
+end
+
 local function on_mouse_move()
   local pos = vim.fn.getmousepos()
   local t = find(pos.winid, pos.line, pos.winrow)
-  if not t then return M.close() end
+  if not t then
+    local c = code_target(pos)
+    if not c then
+      request_id = request_id + 1 -- drop an answer that's still on its way
+      return M.close()
+    end
+    if c.key == tip.key and tip.win and api.nvim_win_is_valid(tip.win) then return end
+    M.close()
+    timer:stop()
+    timer:start(CODE_DELAY, 0, vim.schedule_wrap(function()
+      local now = code_target(vim.fn.getmousepos())
+      if now and now.key == c.key then show_code_tip(now) end
+    end))
+    return
+  end
   if t.key == tip.key and tip.win and api.nvim_win_is_valid(tip.win) then return end
   M.close()
   -- wait until the mouse rests on the same item

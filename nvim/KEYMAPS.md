@@ -77,6 +77,7 @@
 | stop a running task | `Space o w` → select → `Enter` → stop | [Tasks](#tasks) |
 | know what happens to tasks when I quit | they're all stopped | [Tasks](#tasks) |
 | rerun the last task | `Space o r` | [Tasks](#tasks) |
+| see what a variable / function is | rest the mouse on it (or `K`) | [LSP and code](#lsp-and-code) |
 | see a task's full name | hover it with the mouse, or `K` on it | [Tasks](#tasks) |
 | stop / restart a task, copy its name | right-click it in the task panel (or `m`) | [Tasks](#tasks) |
 | open a build error's file | double-click / `Ctrl+click` the `file:line` in the task output or a terminal | [Tasks](#tasks) |
@@ -377,7 +378,8 @@ Brackets and quotes close automatically.
 
 | Key | Does |
 |---|---|
-| `g d`, `F12`, `Ctrl+Click` | Go to definition ⭐ |
+| `g d`, `F12`, `Ctrl+Click` | Go to definition ⭐. Right after opening a project, a function defined in another `.cpp` may first land on its declaration until clangd has indexed the project (see the bottom-right progress) |
+| Rest the mouse on a variable / function / type | **Popup with its details** (declaration, type, parameters, doc comment) and any error or warning at that spot; moving away closes it ⭐ |
 | `g r`, `Shift+F12` | Find references ⭐ |
 | `g I` | Go to implementation |
 | `g y` | Go to type definition |
@@ -648,7 +650,7 @@ To support more Zed actions, add them to the `actions` table in `lua/config/zed.
 
 For any C++ project, clangd needs:
 
-1. A build database, `compile_commands.json` (CMake: `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`). It's found in the project root, in `build/`, or in `build/<preset>/` (the newest one). A git worktree that hasn't been built yet borrows the main checkout's database ⭐.
+1. A build database, `compile_commands.json` (CMake: `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`). It's found in the project root, in `build/`, or in `build/<preset>/` (the newest one). A git worktree that hasn't been built yet borrows the main checkout's database ⭐, with the source paths moved to the worktree, so go to definition opens the worktree's files and not the main checkout's.
 2. One configure run, so generated headers (Qt `*_autogen`) exist.
 3. Permission to ask the cross-compiler for its standard headers. This is set in `lua/plugins/lang-cpp.lua` (`--query-driver` for `~/.sdk*`). Without it you get "unknown type name" and "no template named 'vector'".
 
@@ -964,7 +966,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/project_env.lua` | Loads the project's `.envrc` (venv / SDK for commit hooks); `:ProjectEnv` |
 | `lua/config/task_jump.lua` | Open `file:line` from build output (task panel, terminals) on click / `gf` |
 | `lua/config/task_menu.lua` | Task panel right-click menu (restart, stop, copy name …) |
-| `lua/config/hover.lua` | Mouse-hover tooltips: full file name in the explorer and diff view, full task name in the task panel |
+| `lua/config/hover.lua` | Mouse-hover tooltips: code details from the language server, full file name in the explorer and diff view, full task name in the task panel |
 | `lua/config/task_hover.lua` | The task panel's tooltip (mouse hover or `K`) |
 | `lua/config/diffview_menu.lua` | Diff view right-click menu (stage / unstage / discard / copy path …) |
 | `lua/plugins/diagnostics.lua` | `Space u v` levels, `DEFAULT_LEVEL` |

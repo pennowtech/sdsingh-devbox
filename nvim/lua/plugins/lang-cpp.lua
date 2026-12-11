@@ -14,6 +14,32 @@ drivers = table.concat(drivers, ",")
 -- parent folders and in build/. CMake presets put it in build/<preset>/ and git worktrees
 -- don't get the root symlink, so without this clangd falls back to a generic command:
 -- no SDK sysroot -> "'boost/…' file not found", host C++ headers -> std:: errors.
+-- The main checkout's database names the main checkout's files and include folders, so in a
+-- worktree "go to definition" would land in the main checkout's copy of a header. Use a copy
+-- with the source paths moved to the worktree (the build folder stays the main one: generated
+-- headers like ui_*.h / moc files only exist there). Kept in Neovim's cache, not the repo.
+local function worktree_db(db, main, root)
+  local dir = vim.fn.stdpath("cache") .. "/clangd-db/" .. vim.fn.sha256(root):sub(1, 16)
+  local out = dir .. "/compile_commands.json"
+  local src, dst = vim.uv.fs_stat(db), vim.uv.fs_stat(out)
+  if dst and src and dst.mtime.sec >= src.mtime.sec then return dir end
+  local f = io.open(db)
+  if not f then return vim.fs.dirname(db) end
+  local text = f:read("*a")
+  f:close()
+  local prefix = main .. "/"
+  text = text:gsub(vim.pesc(prefix) .. "([^\"%s]*)", function(rest)
+    if rest:match("^build/") or rest:match("^build$") then return prefix .. rest end
+    return root .. "/" .. rest
+  end)
+  vim.fn.mkdir(dir, "p")
+  local w = io.open(out, "w")
+  if not w then return vim.fs.dirname(db) end
+  w:write(text)
+  w:close()
+  return dir
+end
+
 local function compile_db_dir(root)
   if not root or vim.uv.fs_stat(root .. "/compile_commands.json") or vim.uv.fs_stat(root .. "/build/compile_commands.json") then
     return nil -- clangd finds these itself
@@ -29,7 +55,7 @@ local function compile_db_dir(root)
   local main = vim.v.shell_error == 0 and common and vim.fs.dirname(common) or nil
   if main and main ~= root then
     local db = vim.uv.fs_realpath(main .. "/compile_commands.json")
-    if db then return vim.fs.dirname(db) end
+    if db then return worktree_db(db, main, root) end
   end
 end
 
