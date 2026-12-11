@@ -78,6 +78,8 @@
 | know what happens to tasks when I quit | they're all stopped | [Tasks](#tasks) |
 | rerun the last task | `Space o r` | [Tasks](#tasks) |
 | see a task's full name | hover it with the mouse, or `K` on it | [Tasks](#tasks) |
+| stop / restart a task, copy its name | right-click it in the task panel (or `m`) | [Tasks](#tasks) |
+| open a build error's file | double-click / `Ctrl+click` the `file:line` in the task output or a terminal | [Tasks](#tasks) |
 | scroll a long list fast | drag the scrollbar on its right edge | [Tasks](#tasks) |
 | **AI** | | |
 | accept a Copilot suggestion | `Tab` | [Copilot completions](#copilot-completions) |
@@ -563,6 +565,8 @@ The task runner (overseer) is VS Code's *Run Task*.
 | `Ctrl+Shift+B`, `Space o o` | Pick a task and run it; the task panel opens ⭐ |
 | `Space o w` | Show / hide the task panel (list on the left, output on the right) |
 | `q` in the panel, `Space o c` | **Close the panel** (the task keeps running) ⭐ |
+| Double-click, `Ctrl+click`, `gf` or `Enter` on an error in the output | **Open that file at the line** (`file.cpp:42:7: error …`) in the editor, also for long paths the panel wrapped and paths relative to a sub-folder ⭐ |
+| Right-click a task (list or output), or `m` on it | **Task menu**: Stop Task / Restart Task (or Run Again when finished), Copy Task Name, Copy Command, Show Output, Remove from List ⭐ |
 | `Space o r` | Rerun the last task ⭐ |
 | `Space o t` | Actions for a task |
 | `Space o z` | How many Zed keys were loaded ⭐ |
@@ -577,7 +581,7 @@ The task runner (overseer) is VS Code's *Run Task*.
 
 **Scrollbar** ⭐: when the list is longer than the panel, a scrollbar appears on its right edge. Drag it with the mouse to move quickly, or click above / below it to jump a page. Every other window has the same VS Code-style scrollbar, which also marks diagnostics, search hits, merge conflicts and marks (`:ScrollViewToggle` hides it for now).
 
-**Inside the task panel:** `K` full task name · `{` / `}` previous / next task · `Enter` actions (**stop**, restart, …) · `o` open output · `Ctrl+F` output in a floating window · `dd` remove a finished task · `?` help.
+**Inside the task panel:** right-click or `m` task menu · `K` full task name · `{` / `}` previous / next task · `Enter` actions (**stop**, restart, …) · `o` open output · `Ctrl+F` output in a floating window · `dd` remove a finished task · `?` help.
 **Interactive tasks** (e.g. QEMU shell): select it → `o` → press `i` to type into it.
 
 ### Where tasks come from
@@ -958,6 +962,8 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/settings.lua` | Per-user settings (`~/.config/sdsingh/settings.json`) with defaults |
 | `lua/config/project_tasks.lua` | `.sdsingh/tasks.json`: tasks, keys, import from `.zed` / `.vscode` |
 | `lua/config/project_env.lua` | Loads the project's `.envrc` (venv / SDK for commit hooks); `:ProjectEnv` |
+| `lua/config/task_jump.lua` | Open `file:line` from build output (task panel, terminals) on click / `gf` |
+| `lua/config/task_menu.lua` | Task panel right-click menu (restart, stop, copy name …) |
 | `lua/config/hover.lua` | Mouse-hover tooltips: full file name in the explorer and diff view, full task name in the task panel |
 | `lua/config/task_hover.lua` | The task panel's tooltip (mouse hover or `K`) |
 | `lua/config/diffview_menu.lua` | Diff view right-click menu (stage / unstage / discard / copy path …) |

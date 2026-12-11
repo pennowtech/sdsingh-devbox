@@ -52,6 +52,10 @@ return {
         pattern = { "OverseerList", "OverseerOutput" },
         callback = function(ev)
           vim.keymap.set("n", "q", function() require("overseer").close() end, { buffer = ev.buf, desc = "Close task panel" })
+          require("config.task_menu").attach(ev.buf) -- right-click / m: restart, stop, copy name …
+          if ev.match == "OverseerOutput" then
+            require("config.task_jump").attach(ev.buf) -- double-click / Ctrl+click / gf / Enter on file:line
+          end
           if ev.match == "OverseerList" then
             vim.keymap.set("n", "K", function() require("config.task_hover").show_at_cursor() end, { buffer = ev.buf, desc = "Show full task name" })
           end

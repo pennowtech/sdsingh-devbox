@@ -172,6 +172,25 @@ local function popup_menu()
     anoremenu PopUp.Find\ References <Cmd>lua Snacks.picker.lsp_references()<CR>
     anoremenu PopUp.File\ History <Cmd>DiffviewFileHistory %<CR>
   ]])
+
+  -- Panels with their own right-click menu (task panel, diff view file list, git graph) set a
+  -- buffer-local <RightMouse>. That only fires when the panel is already the active window, so
+  -- this global one looks at the window under the mouse: if it has its own menu, focus it and
+  -- show that menu; otherwise Neovim's normal right-click (the menu above).
+  vim.keymap.set("n", "<RightMouse>", function()
+    local pos = vim.fn.getmousepos()
+    if pos.winid ~= 0 and pos.winid ~= vim.api.nvim_get_current_win() and vim.api.nvim_win_is_valid(pos.winid) then
+      local buf = vim.api.nvim_win_get_buf(pos.winid)
+      for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, "n")) do
+        if map.lhs == "<RightMouse>" then
+          vim.api.nvim_set_current_win(pos.winid)
+          if map.callback then return map.callback() end
+          return vim.api.nvim_feedkeys(vim.keycode(map.rhs), "n", false)
+        end
+      end
+    end
+    vim.api.nvim_feedkeys(vim.keycode("<RightMouse>"), "n", false)
+  end, { desc = "Right-click menu (the panel's own menu where it has one)" })
 end
 
 -- top level, not a plugin `init` (lazy.nvim keeps only one `init` per plugin)

@@ -37,10 +37,19 @@ map({ "n", "x" }, "<M-F>", function() LazyVim.format({ force = true }) end, { de
 map("n", "<C-LeftMouse>", function()
   local pos = vim.fn.getmousepos()
   if pos.winid == 0 or pos.line == 0 then return end
+  -- in build output (task panel, terminals): open the clicked file:line instead
+  if require("config.task_jump").is_output(vim.api.nvim_win_get_buf(pos.winid)) then
+    return require("config.task_jump").click_then_open()
+  end
   vim.api.nvim_set_current_win(pos.winid)
   vim.api.nvim_win_set_cursor(pos.winid, { pos.line, math.max(pos.column - 1, 0) })
   vim.lsp.buf.definition()
 end, { desc = "Go to Definition (Ctrl+Click)" })
+
+-- terminals: double-click / Ctrl+click / gf on a file:line (e.g. a compiler error) opens it
+vim.api.nvim_create_autocmd("TermOpen", {
+  callback = function(ev) require("config.task_jump").attach(ev.buf, { enter = false }) end,
+})
 
 -- Space h: all shortcuts from KEYMAPS.md, grouped by category, searchable
 vim.keymap.set("n", "<leader>h", function() require("config.help").open() end, { desc = "Help: all shortcuts" })
