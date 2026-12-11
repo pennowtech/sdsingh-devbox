@@ -93,7 +93,7 @@
 | run Codex / Copilot CLI in a panel | `Space a x` / `Space a g` | [CLI agents panel](#cli-agents-panel) |
 | **Markdown** | | |
 | toggle pretty rendering | `Space u m` | [Markdown](#markdown) |
-| preview in the browser | `Space c p` | [Markdown](#markdown) |
+| preview in the browser (also mermaid diagrams) | `Space c p` | [Markdown](#markdown) |
 | **Layout and UI** | | |
 | open a terminal | `Ctrl+/` | [Terminal and sessions](#terminal-and-sessions) |
 | keep terminals / Neovim running after closing the window (tmux) | `t` in a shell | [tmux](#tmux) |
@@ -792,11 +792,13 @@ The line under the cursor and insert mode show the raw text.
 | Key | Does |
 |---|---|
 | `Space u m` | Turn rendering on / off |
-| `Space c p` | Live preview in the Windows browser (updates as you type) |
+| `Space c p` | Live preview in the Windows browser (updates as you type), **with mermaid diagrams** (```` ```mermaid ```` blocks: flowchart, sequence, class, state, ER, gantt, pie, mindmap, timeline, git graph …) ⭐ |
 | `g d` on a link | Follow the link (also to `#headings`) |
 | `Space s s` | Jump to a heading |
 | `Space c f` | Format |
 
+- **Mermaid in the editor:** the code gets syntax colours; the diagram itself only shows in the browser preview (a terminal can't draw images).
+- **Preview does nothing?** Its server runs with node (the plugin's prebuilt one crashes). Rebuild it with `:Lazy build markdown-preview.nvim`.
 - **Lint rules:** `~/.config/markdownlint/.markdownlint-cli2.yaml` (line length, inline HTML and table style are switched off).
 - **Table of contents:** put `<!-- toc -->` in a file and press `Space c f` to fill it in.
 
