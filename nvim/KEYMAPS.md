@@ -8,7 +8,7 @@
 
 - **Key notation:** `Space f f` means press Space, then f, then f. `Ctrl+Shift+F` means hold Ctrl+Shift and press F.
   `Space` is the **leader** key (written `<leader>` in config files).
-- **Quickest of all, inside Neovim: press `Space h`** ⭐. Every shortcut in this doc, one tab per section (Git, Tasks, AI …). Switch tabs with `Tab` / `Shift+Tab` (or `l` / `h`, the arrow keys, or click a tab). `/` searches every tab at once: type a few letters (`git`, `task`, `compare`, `Ctrl+P` …) and a preview shows below. `Enter` (or double-click) opens this doc at that row in its own tab (`q` closes it). `q` or `Esc` closes the help. It reopens on the tab you last used.
+- **Quickest of all, inside Neovim: press `Space h`** ⭐. Every shortcut in this doc, one tab per section (Git, Tasks, AI …). Switch tabs with `Tab` / `Shift+Tab` (or `l` / `h`, the arrow keys, or click a tab). `/` searches every tab at once: type a few letters (`git`, `task`, `compare`, `Ctrl+P` …) and a preview shows below. **`Enter` (or double-click) runs the selected shortcut** in the window you came from (the red line at the bottom says so); rows that only work in a panel, with the mouse or in another mode can't run and say so. `o` / `Ctrl+O` opens this doc at that row in its own tab (`q` closes it). `q` or `Esc` closes the help. It reopens on the tab you last used.
 - **Fastest way to find something:** look in [How do I…?](#how-do-i) below, then follow the link.
 - **Inside Neovim:** open this file with `Space f c` → `KEYMAPS.md`.
   `Space s s` lists all headings, `gd` on a link jumps to that section, `/text` searches, `Space u m` toggles pretty rendering.
@@ -175,7 +175,7 @@
 
 | Key | Does |
 |---|---|
-| `Space h` | **Help: every shortcut in tabs by category (`Tab` switches, `/` searches)** ⭐ |
+| `Space h` | **Help: every shortcut in tabs by category (`Tab` switches, `/` searches, `Enter` runs the selected one, `o` opens the handbook)** ⭐ |
 | `Space P`, `:Setup`, or `P` on the start screen | **Setup panel**: project tasks + keys, project environment, Copilot / Claude / Codex sign-in, settings ⭐ |
 | `Space Space` | Find files |
 | `Space /` | Search text in project (`Alt+C` case · `Alt+W` word · `Alt+R` regex) |

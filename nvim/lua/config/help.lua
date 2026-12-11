@@ -1,7 +1,8 @@
 -- Space h: every shortcut from KEYMAPS.md, one tab per doc section.
 -- KEYMAPS.md is the single source: add a row to one of its tables and it shows up here.
 -- Tab / Shift+Tab (or l / h, ← / →, click a tab) switch tabs, / searches everything,
--- Enter opens the handbook at that row, q closes.
+-- Enter runs the selected shortcut (in the window you came from), o / Ctrl+O opens the
+-- handbook at that row, q closes.
 local M = {}
 
 local DOC = vim.fn.stdpath("config") .. "/KEYMAPS.md"
@@ -82,7 +83,7 @@ local function parse()
           table.insert(items, {
             text = section .. " " .. category .. " " .. key .. " " .. desc,
             section = section, heading = heading, category = category,
-            key = key, desc = desc, file = DOC, pos = { lnum, 0 },
+            key = key, desc = desc, file = DOC, pos = { lnum, 0 }, raw_key = cells[col],
           })
         end
       end
@@ -117,6 +118,82 @@ local function open_doc(lnum)
   vim.keymap.set("n", "q", "<cmd>tabclose<cr>", { buffer = buf, desc = "Close the handbook" })
 end
 
+----------------------------------------------------------- run (Enter) ----
+
+local origin_win -- the window Space h was opened from: shortcuts run there
+
+local NAMED = {
+  space = "Space", enter = "CR", esc = "Esc", tab = "Tab", backspace = "BS", del = "Del", delete = "Del",
+  left = "Left", right = "Right", up = "Up", down = "Down", home = "Home", ["end"] = "End",
+  pageup = "PageUp", pagedown = "PageDown",
+}
+local MOD = { ctrl = "C", alt = "M", shift = "S" }
+
+-- "Ctrl+Shift+B" -> "<C-S-b>", "Space o w" -> "<Space>ow", "g d" -> "gd"; nil if it isn't keys
+local function to_lhs(text)
+  local out = {}
+  for token in vim.trim(text):gmatch("%S+") do
+    local parts = vim.split(token, "+", { plain = true, trimempty = false })
+    if token:sub(-1) == "+" then parts = vim.list_slice(parts, 1, #parts - 2) table.insert(parts, "+") end
+    local base = table.remove(parts)
+    local mods = {}
+    for _, m in ipairs(parts) do
+      local mm = MOD[m:lower()]
+      if not mm then return nil end
+      table.insert(mods, mm)
+    end
+    local name = NAMED[base:lower()] or base:match("^F%d%d?$")
+    if not name then
+      if vim.fn.strchars(base) ~= 1 then return nil end -- a word, not a key
+      if #mods > 0 then base = base:lower() end
+    end
+    if #mods == 0 and not name then
+      table.insert(out, base)
+    else
+      table.insert(out, "<" .. table.concat(mods, "-") .. (#mods > 0 and "-" or "") .. (name or base) .. ">")
+    end
+  end
+  return #out > 0 and table.concat(out) or nil
+end
+
+-- the first `key` of the row that is mapped in that window (normal mode)
+local function runnable(item, win)
+  for span in (item.raw_key or ""):gmatch("`([^`]+)`") do
+    local lhs = to_lhs(span)
+    if lhs then
+      local found = vim.api.nvim_win_call(win, function() return vim.fn.maparg(lhs, "n") ~= "" end)
+      if found then return lhs, span end
+    end
+  end
+end
+
+local function valid_origin()
+  if origin_win and vim.api.nvim_win_is_valid(origin_win) then return origin_win end
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(w).relative == "" then return w end
+  end
+end
+
+-- returns false (nothing run) when the row isn't a shortcut that works there
+local function run(item)
+  local win = valid_origin()
+  local lhs, span = nil, nil
+  if win then lhs, span = runnable(item, win) end
+  if not lhs then
+    vim.notify(("Can't run \"%s\" from here (it works in a panel, with the mouse, or in another mode).\nPress o / Ctrl+O to read about it in the handbook.")
+      :format(item.key), vim.log.levels.WARN, { title = "Shortcuts" })
+    return false
+  end
+  vim.schedule(function()
+    if vim.api.nvim_win_is_valid(win) then vim.api.nvim_set_current_win(win) end
+    vim.notify("Running " .. span .. "  (" .. item.desc:sub(1, 60) .. ")", vim.log.levels.INFO, { title = "Shortcuts" })
+    vim.api.nvim_feedkeys(vim.keycode(lhs), "m", false)
+  end)
+  return true
+end
+
+local HINT = " Enter runs the selected command · o / Ctrl+O opens it in the handbook "
+
 ---------------------------------------------------------------- search (/) ----
 
 local function format(item)
@@ -130,18 +207,39 @@ local function format(item)
 end
 
 function M.search()
+  local cur = vim.api.nvim_get_current_win()
+  if vim.api.nvim_win_get_config(cur).relative == "" then origin_win = cur end
   Snacks.picker.pick({
-    title = "Search all shortcuts  (Enter = open in the handbook)",
+    title = "Search all shortcuts",
     items = parse(),
     format = format,
     preview = "file",
     sort = { fields = { "idx" } }, -- keep the doc's order, so categories stay grouped
     matcher = { fuzzy = false },
-    layout = { preset = "vertical", layout = { width = 0.9, height = 0.92 } },
+    layout = {
+      preset = "vertical",
+      layout = { width = 0.9, height = 0.92, footer = { { HINT, "DiagnosticError" } }, footer_pos = "center" },
+    },
     confirm = function(picker, item)
-      picker:close()
-      if item then open_doc(item.pos[1]) end
+      if not item then return end
+      local win = valid_origin()
+      if win and runnable(item, win) then
+        picker:close()
+        run(item)
+      else
+        run(item) -- explains why not; the search stays open
+      end
     end,
+    actions = {
+      open_handbook = function(picker, item)
+        picker:close()
+        if item then open_doc(item.pos[1]) end
+      end,
+    },
+    win = {
+      input = { keys = { ["<C-o>"] = { "open_handbook", mode = { "i", "n" } } } },
+      list = { keys = { ["<C-o>"] = "open_handbook", ["o"] = "open_handbook" } },
+    },
   })
 end
 
@@ -200,7 +298,7 @@ local function draw_header()
     table.insert(marks, { #lines - 1, start, start + #label, i == state.tab })
     table.insert(hit, { row = #lines, from = scol + 1, to = scol + vim.fn.strdisplaywidth(label), tab = i })
   end
-  local hint = " Tab/l next · S-Tab/h previous · / search all · Enter open in handbook · q close"
+  local hint = " Tab/l next · S-Tab/h previous · / search all · Enter run · o open in handbook · q close"
   table.insert(lines, hint)
   set_lines(ui.header_buf, lines)
   for _, m in ipairs(marks) do
@@ -222,6 +320,7 @@ local function draw_body()
   keyw = math.min(keyw, 26) -- longer keys get their description on the next line
 
   local lines, rows, marks, last_heading, first_row = {}, {}, {}, nil, nil
+  local items = {} -- buffer row -> the shortcut on it
   for _, item in ipairs(tab.items) do
     if item.heading ~= last_heading then
       last_heading = item.heading
@@ -235,18 +334,20 @@ local function draw_body()
     local kw = vim.fn.strdisplaywidth(item.key)
     table.insert(lines, "  " .. item.key)
     rows[#lines] = item.pos[1]
+    items[#lines] = item
     first_row = first_row or #lines
     table.insert(marks, { #lines - 1, 2, 2 + #item.key, "Special" })
     if kw > keyw then
       table.insert(lines, string.rep(" ", keyw + 5) .. item.desc)
       rows[#lines] = item.pos[1]
+      items[#lines] = item
     else
       lines[#lines] = lines[#lines] .. string.rep(" ", keyw - kw + 3) .. item.desc
     end
   end
   set_lines(ui.body_buf, lines)
   for _, m in ipairs(marks) do hl(ui.body_buf, m[1], m[2], m[3], m[4]) end
-  ui.rows = rows
+  ui.rows, ui.items = rows, items
   -- wrapped descriptions line up under the description column
   vim.wo[ui.body_win].breakindentopt = "shift:" .. (keyw + 5)
   vim.api.nvim_win_set_cursor(ui.body_win, { first_row or 1, 0 })
@@ -254,6 +355,8 @@ local function draw_body()
   vim.api.nvim_win_set_config(ui.body_win, {
     title = " " .. tab.name .. "  (" .. #tab.items .. ") ",
     title_pos = "center",
+    footer = { { HINT, "DiagnosticError" } }, -- always visible, in red
+    footer_pos = "center",
   })
 end
 
@@ -285,6 +388,18 @@ local function open_current()
   open_doc(lnum)
 end
 
+local function run_current()
+  local item = ui.items[vim.api.nvim_win_get_cursor(ui.body_win)[1]]
+  if not item then return end
+  local win = valid_origin()
+  if win and runnable(item, win) then
+    close()
+    run(item)
+  else
+    run(item) -- explains why not; the panel stays open
+  end
+end
+
 local function click()
   local pos = vim.fn.getmousepos()
   if pos.winid == ui.header_win then
@@ -305,13 +420,17 @@ local function map_keys(buf)
   for _, k in ipairs({ "<Tab>", "l", "<Right>", "gt" }) do map(k, next_tab, "Next tab") end
   for _, k in ipairs({ "<S-Tab>", "h", "<Left>", "gT" }) do map(k, prev_tab, "Previous tab") end
   map("/", function() close() M.search() end, "Search all shortcuts")
-  map("<CR>", open_current, "Open in the handbook")
-  map("<2-LeftMouse>", function() click() open_current() end, "Open in the handbook")
+  map("<CR>", run_current, "Run the selected command")
+  map("<2-LeftMouse>", function() click() run_current() end, "Run the selected command")
+  map("o", open_current, "Open in the handbook")
+  map("<C-o>", open_current, "Open in the handbook")
   map("<LeftMouse>", click, "Select")
   for _, k in ipairs({ "q", "<Esc>" }) do map(k, close, "Close") end
 end
 
 function M.open()
+  local cur = vim.api.nvim_get_current_win()
+  if vim.api.nvim_win_get_config(cur).relative == "" then origin_win = cur end
   close()
   local tabs = build_tabs()
   if #tabs == 0 then return vim.notify("No shortcuts found in " .. DOC, vim.log.levels.WARN) end
