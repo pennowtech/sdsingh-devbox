@@ -597,7 +597,7 @@ The task runner (overseer) is VS Code's *Run Task*.
 
 ### Project tasks file: `.sdsingh/tasks.json`
 
-Tasks plus their shortcut keys, in one file in the project ⭐. Create it with `Space P` → *Tasks file* (a commented example), or *Import tasks* (copies `.zed/tasks.json` + `.vscode/tasks.json`, with keys from `.zed/keymap.json`). Saving the file reloads it. A Zed `tasks.json` array or a VS Code `tasks.json` can be pasted in as-is.
+Tasks plus their shortcut keys, in one file in the project ⭐. Create it with `Space P` → *Tasks file* (a commented example), or *Import tasks* (copies `.zed/tasks.json` + `.vscode/tasks.json`, with keys from `.zed/keymap.json`). Changes load at once: saving it in Neovim, or any other editor or tool changing the file (a note says *Reloaded … (changed on disk)*). A Zed `tasks.json` array or a VS Code `tasks.json` can be pasted in as-is.
 
 ```jsonc
 {

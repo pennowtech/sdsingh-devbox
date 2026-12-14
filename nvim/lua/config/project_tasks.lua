@@ -1,7 +1,7 @@
 -- Project tasks with shortcut keys: <project>/.sdsingh/tasks.json
 -- Accepts Zed's or VS Code's task list as-is (copy-paste works), plus an optional "keys" per task.
 -- Tasks appear in Ctrl+Shift+B / Space o o; each "keys" becomes a normal-mode shortcut.
--- Reloaded on :cd and whenever the file is saved. The setup panel (Space P) creates / imports it.
+-- Reloaded on :cd and whenever the file changes (saved here, or written by another editor or tool). The setup panel (Space P) creates / imports it.
 local M = {}
 local settings = require("config.settings")
 
@@ -193,7 +193,14 @@ function M.apply_keys()
   for _, t in ipairs(st.tasks) do
     if type(t.keys) == "string" and t.keys ~= "" then
       local lhs = M.lhs(t.keys)
-      vim.keymap.set("n", lhs, function() M.run(t, st.root, st.inputs) end, { desc = "[task] " .. t.label })
+      vim.keymap.set("n", lhs, function()
+        -- the file as it is now (it may have been edited outside Neovim since the keys were set)
+        local now = M.status(st.root)
+        for _, nt in ipairs(now.error and {} or now.tasks) do
+          if nt.label == t.label then return M.run(nt, now.root, now.inputs) end
+        end
+        M.run(t, st.root, st.inputs)
+      end, { desc = "[task] " .. t.label })
       table.insert(applied, lhs)
     end
   end
@@ -203,6 +210,35 @@ function M.apply_keys()
   end
   if #spec > 0 then pcall(function() require("which-key").add(spec) end) end
   pcall(function() require("overseer").clear_task_cache() end)
+  M.watch(st.root)
+end
+
+-- reload when tasks.json changes on disk, also when another editor or tool writes it
+-- (the folder is watched: editors often replace the file instead of writing into it)
+local watcher, watched, pending
+function M.watch(root)
+  local dir = root .. "/" .. M.DIR
+  if watched == dir then return end
+  if watcher then watcher:stop() watcher:close() watcher = nil end
+  watched = nil
+  if not vim.uv.fs_stat(dir) then return end -- tried again on the next reload (e.g. after Space P creates it)
+  watcher = vim.uv.new_fs_event()
+  if not watcher then return end
+  watched = dir
+  watcher:start(dir, {}, function(err, name)
+    if err or (name and name ~= "tasks.json") or pending then return end
+    pending = true
+    vim.defer_fn(function() -- one reload for a burst of change events
+      pending = false
+      if M.status(root).error then return end -- half-written: the next event reloads it
+      if vim.uv.now() - (M.saved_at or 0) < 1500 then return end -- saved in Neovim: already reloaded
+      local before = applied
+      M.apply_keys()
+      if #before > 0 or #applied > 0 then
+        vim.notify("Reloaded " .. M.FILE .. " (changed on disk)", vim.log.levels.INFO, { title = "Project tasks" })
+      end
+    end, 300)
+  end)
 end
 
 --- write the commented example to <project>/.sdsingh/tasks.json (never overwrites)
@@ -297,6 +333,7 @@ function M.setup()
     group = group,
     pattern = "*/" .. M.FILE,
     callback = function()
+      M.saved_at = vim.uv.now()
       M.apply_keys()
       vim.notify("Reloaded " .. M.FILE, vim.log.levels.INFO, { title = "Project tasks" })
     end,
