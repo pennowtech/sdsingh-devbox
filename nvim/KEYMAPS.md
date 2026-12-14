@@ -625,8 +625,25 @@ Tasks plus their shortcut keys, in one file in the project ⭐. Create it with `
 | `${workspaceFolder}`, `$ZED_WORKTREE_ROOT` | The project folder |
 | `${file}`, `${fileBasename}`, `${fileDirname}`, `${relativeFile}` | The current file |
 | `${userHome}`, `${env:NAME}` | Home folder, an environment variable |
+| `${input:id}` | **Asked for each time the task runs**, like VS Code: a list to pick from or a text box, defined in `"inputs"` (below) ⭐ |
 
 Keep `.sdsingh/` out of git (`Space P` → *Keep .sdsingh out of git*), or commit it so your team shares the tasks.
+
+**Inputs** ⭐ (VS Code's `inputs`, same format): values a task asks for when it starts, from its key, `Ctrl+Shift+B`, or *Restart* / *Run Again*. One popup per input, in the order they appear in the command. The default comes first; later, the value you used last. `Esc` cancels the run. Importing from VS Code (`Space P`) brings its inputs along.
+
+```jsonc
+{
+  "tasks": [
+    { "label": "Unit tests", "command": "ctest --preset ${input:preset} -R '${input:filter}'", "keys": "alt-r t" }
+  ],
+  "inputs": [
+    { "id": "preset", "type": "pickString", "description": "Preset", "options": ["debug", "release"], "default": "debug" },
+    { "id": "filter", "type": "promptString", "description": "Test filter", "default": ".*" }
+  ]
+}
+```
+
+`pickString` options can also be `{ "label": "Release build", "value": "release" }`; a `promptString` with `"password": true` hides what you type. Inputs are filled in before the command runs, so no `read -p` prompts in the task terminal are needed.
 
 **Live status displays** ⭐: the task output is a real terminal, so a script that redraws its screen in place (move to the top with `\033[H`, clear the rest with `\033[J`, like `watch`) shows as a live dashboard in the task panel, e.g. the state of devices or services refreshed every second. Keep such a script next to the tasks file (`.sdsingh/`) and stop it from the task menu (right-click → *Stop Task*).
 
@@ -969,6 +986,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/project_tasks.lua` | `.sdsingh/tasks.json`: tasks, keys, import from `.zed` / `.vscode` |
 | `lua/config/project_env.lua` | Loads the project's `.envrc` (venv / SDK for commit hooks); `:ProjectEnv` |
 | `lua/config/task_jump.lua` | Open `file:line` from build output (task panel, terminals) on click / `gf` |
+| `lua/config/task_inputs.lua`, `lua/overseer/component/sdsingh_inputs.lua` | `${input:…}` in project tasks: the popups before each run |
 | `lua/config/task_menu.lua` | Task panel right-click menu (restart, stop, copy name …) |
 | `lua/config/hover.lua` | Mouse-hover tooltips: code details from the language server, full file name in the explorer and diff view, full task name in the task panel |
 | `lua/config/task_hover.lua` | The task panel's tooltip (mouse hover or `K`) |

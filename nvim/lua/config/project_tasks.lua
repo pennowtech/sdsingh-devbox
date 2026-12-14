@@ -34,12 +34,19 @@ M.EXAMPLE = [[
     }
   ],
   // optional: names for key prefixes, shown in the key menu (press Alt+r and wait)
-  "groups": { "alt-r": "tasks" }
+  "groups": { "alt-r": "tasks" },
+  // optional: values asked for when a task runs, used as ${input:id} (like VS Code)
+  "inputs": [
+    { "id": "preset", "type": "pickString", "description": "CMake preset",
+      "options": ["debug", "release"], "default": "debug" },
+    { "id": "filter", "type": "promptString", "description": "Test filter", "default": "*" }
+  ]
 }
 // Variables (VS Code / Zed names both work):
 //   ${workspaceFolder} or $ZED_WORKTREE_ROOT    the project folder
 //   ${file} ${fileBasename} ${fileDirname} ${relativeFile}   the current file
 //   ${userHome}  ${env:NAME}
+//   ${input:id}   asked for each run, see "inputs" (e.g. "ctest -R '${input:filter}'")
 ]]
 
 local function project_root(dir)
@@ -71,6 +78,7 @@ local function expand(text, root)
   text = text:gsub("%$ZED_WORKTREE_ROOT", root)
   return text
 end
+M.expand = expand
 
 local function arg_value(a)
   return type(a) == "table" and (a.value or "") or tostring(a)
@@ -103,28 +111,45 @@ function M.status(dir)
   local exists = vim.uv.fs_stat(file) ~= nil
   local data, err = nil, nil
   if exists then data, err = settings.read_json(file) end
-  local groups = type(data) == "table" and not vim.islist(data) and type(data.groups) == "table" and data.groups or {}
-  return { root = root, file = file, exists = exists, tasks = data and M.normalize(data) or {}, groups = groups, error = err }
+  local obj = type(data) == "table" and not vim.islist(data) and data or {}
+  local groups = type(obj.groups) == "table" and obj.groups or {}
+  local inputs = {} -- id -> VS Code style input definition
+  for _, i in ipairs(type(obj.inputs) == "table" and obj.inputs or {}) do
+    if type(i) == "table" and i.id then inputs[i.id] = i end
+  end
+  return { root = root, file = file, exists = exists, tasks = data and M.normalize(data) or {}, groups = groups,
+    inputs = inputs, error = err }
 end
 
-local function task_def(t, root)
+local function task_def(t, root, inputs)
   local cmd = expand(t.command, root)
   for _, a in ipairs(type(t.args) == "table" and t.args or {}) do
     cmd = cmd .. " " .. expand(arg_value(a), root)
   end
   local env = { ZED_WORKTREE_ROOT = root }
   for k, v in pairs(type(t.env) == "table" and t.env or {}) do env[k] = expand(tostring(v), root) end
-  return {
+  local cwd = t.cwd and expand(t.cwd, root) or root
+  local def = {
     name = t.label,
     cmd = { "bash", "-c", cmd },
-    cwd = t.cwd and expand(t.cwd, root) or root,
+    cwd = cwd,
     env = env,
     components = { "default" },
   }
+  -- ${input:…}: asked for before every start (config/task_inputs.lua)
+  local strings = { cmd, cwd }
+  for _, v in pairs(env) do table.insert(strings, v) end
+  local ids = require("config.task_inputs").used(strings)
+  if #ids > 0 then
+    table.insert(def.components, {
+      "sdsingh_inputs", ids = ids, specs = inputs or {}, root = root, raw = { cmd = cmd, cwd = cwd, env = env },
+    })
+  end
+  return def
 end
 
-function M.run(t, root)
-  local task = require("overseer").new_task(task_def(t, root))
+function M.run(t, root, inputs)
+  local task = require("overseer").new_task(task_def(t, root, inputs))
   task:start()
   require("overseer").open({ enter = false })
 end
@@ -142,7 +167,7 @@ M.provider = {
       table.insert(ret, {
         name = t.label,
         desc = M.FILE .. (t.keys and ("  [" .. t.keys .. "]") or ""),
-        builder = function() return task_def(t, st.root) end,
+        builder = function() return task_def(t, st.root, st.inputs) end,
       })
     end
     return ret
@@ -168,7 +193,7 @@ function M.apply_keys()
   for _, t in ipairs(st.tasks) do
     if type(t.keys) == "string" and t.keys ~= "" then
       local lhs = M.lhs(t.keys)
-      vim.keymap.set("n", lhs, function() M.run(t, st.root) end, { desc = "[task] " .. t.label })
+      vim.keymap.set("n", lhs, function() M.run(t, st.root, st.inputs) end, { desc = "[task] " .. t.label })
       table.insert(applied, lhs)
     end
   end
@@ -206,7 +231,13 @@ function M.collect_imports(root, opts)
     end
   end
   if vim.tbl_contains(sources, "zed") then add(settings.read_json(root .. "/.zed/tasks.json"), "zed") end
-  if vim.tbl_contains(sources, "vscode") then add(settings.read_json(root .. "/.vscode/tasks.json"), "vscode") end
+  local vscode
+  if vim.tbl_contains(sources, "vscode") then
+    vscode = settings.read_json(root .. "/.vscode/tasks.json")
+    add(vscode, "vscode")
+  end
+  -- VS Code's "inputs" (${input:…}) come along, so its tasks keep asking for their values
+  tasks.inputs = type(vscode) == "table" and not vim.islist(vscode) and vscode.inputs or nil
   local keymap = settings.read_json(root .. "/.zed/keymap.json") or settings.read_json(root .. "/.zed/keymap.example.json")
   local by_label = {}
   for _, t in ipairs(tasks) do by_label[t.label] = t end
@@ -244,6 +275,13 @@ function M.write_import(root, tasks)
   }
   for i, t in ipairs(tasks) do
     vim.list_extend(lines, vim.split(encode_task(t) .. (i < #tasks and "," or ""), "\n"))
+  end
+  if type(tasks.inputs) == "table" and #tasks.inputs > 0 then
+    table.insert(lines, "  ],")
+    table.insert(lines, '  "inputs": [')
+    for i, input in ipairs(tasks.inputs) do
+      table.insert(lines, "    " .. vim.json.encode(input) .. (i < #tasks.inputs and "," or ""))
+    end
   end
   vim.list_extend(lines, { "  ]", "}" })
   vim.fn.writefile(lines, file)
