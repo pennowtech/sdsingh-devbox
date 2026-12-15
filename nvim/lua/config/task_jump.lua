@@ -98,6 +98,8 @@ local function editor_window(panel_win)
 end
 
 -- returns true if something was opened
+M.editor_window = editor_window
+
 function M.open_at_cursor()
   local win, buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
   local text, cursor = logical_line(win, buf)

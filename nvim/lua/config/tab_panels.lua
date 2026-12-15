@@ -1,8 +1,8 @@
 -- Space Tab Tab: a new tab page keeps the side panels you had open (file explorer,
--- task panel), like VS Code. Each tab page has its own copy; closing one leaves the others.
+-- task panel, Source Control), like VS Code. Each tab page has its own copy; closing one leaves the others.
 local M = {}
 
-local wanted = { explorer = false, tasks = false }
+local wanted = { explorer = false, tasks = false, scm = false }
 
 local function tab_filetypes(tab)
   local fts = {}
@@ -23,6 +23,7 @@ end
 local function remember(tab)
   wanted.explorer = explorer_in(tab)
   wanted.tasks = tab_filetypes(tab).OverseerList == true
+  wanted.scm = tab_filetypes(tab).sdsingh_scm == true
 end
 
 local function restore()
@@ -32,6 +33,9 @@ local function restore()
   end
   if wanted.tasks and not tab_filetypes(tab).OverseerList then
     require("overseer").open({ enter = false })
+  end
+  if wanted.scm and not tab_filetypes(tab).sdsingh_scm then
+    require("config.scm").show({ focus = false })
   end
   if wanted.explorer and not explorer_in(tab) then
     -- the explorer grabs focus once shown; hand it back to the editor

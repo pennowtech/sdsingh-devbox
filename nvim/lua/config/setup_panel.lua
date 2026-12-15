@@ -201,6 +201,11 @@ local function ai_items()
     or exists("~/.config/github-copilot/auth.db")
   local has = function(bin) return vim.fn.executable(bin) == 1 end
   local chat_names = { copilot_acp = "Copilot", claude_code = "Claude Code", codex = "Codex" }
+  local approval_names = {
+    ask = "Ask every time",
+    auto = "Auto: reads, edits, safe commands",
+    yolo = "YOLO: allow everything",
+  }
   return {
     {
       label = "Copilot host",
@@ -274,6 +279,29 @@ local function ai_items()
           { text = "Claude Code", value = "claude_code" },
           { text = "Codex", value = "codex" },
         }, "Chat sidebar starts with", "The default chat")
+      end,
+    },
+    {
+      label = "Chat approvals",
+      status = "info",
+      value = approval_names[settings.get("chat.approval") or "ask"],
+      hint = "When the chat agent wants to edit a file or run a command. Ask: every time. Auto: reads, edits and "
+        .. "safe commands run, the rest asks. YOLO: everything runs without asking. One chat only: gty in it.",
+      action_label = "change",
+      action = function()
+        vim.ui.select({ "ask", "auto", "yolo" }, {
+          prompt = "Chat agents may",
+          format_item = function(m) return approval_names[m] end,
+        }, function(m)
+          if not m then return end
+          settings.set("chat.approval", m)
+          -- chats already open follow too (unless one was switched with gty)
+          local ok, cfg = pcall(require, "codecompanion.config")
+          if ok and package.loaded["codecompanion"] then
+            pcall(function() cfg.interactions.chat.tools.opts.approval_mode = m end)
+          end
+          M.render()
+        end)
       end,
     },
   }

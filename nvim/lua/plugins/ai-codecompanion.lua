@@ -61,7 +61,13 @@ return {
         },
       },
       interactions = {
-        chat = { adapter = require("config.settings").get("chat.default") or "copilot_acp" }, -- Space P → Default chat
+        chat = {
+          adapter = require("config.settings").get("chat.default") or "copilot_acp", -- Space P → Default chat
+          -- how the agent's permission requests (edit a file, run a command) are answered in new chats:
+          -- "ask" every time, "auto" (reads, edits and safe commands; asks for the rest) or
+          -- "yolo" (everything, no questions). Space P → Chat approvals; per chat: gty
+          tools = { opts = { approval_mode = require("config.settings").get("chat.approval") or "ask" } },
+        },
       },
       display = {
         chat = {

@@ -28,6 +28,7 @@ local function target_file(buf)
   buf = buf or vim.api.nvim_get_current_buf()
   local in_diff = diffview_file(buf)
   if in_diff then return in_diff end
+  if vim.bo[buf].filetype == "sdsingh_scm" then return require("config.scm").current_path() end
   if vim.bo[buf].filetype == "snacks_picker_list" then
     for _, p in ipairs(Snacks.picker.get({ source = "explorer" })) do
       local item = p:current()

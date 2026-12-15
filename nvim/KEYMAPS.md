@@ -59,9 +59,11 @@
 | copy a branch / hash / message, reset, rebase, edit a commit message | `Space g t` → right-click a commit (or `m`) | [Branch tree right-click menu](#branch-tree-right-click-menu) |
 | compare two branches | `Space g c` | [Git history and branches](#git-history-and-branches) |
 | compare two commits / branches in lazygit | `v` select 2 commits → `X`, or `W` on one then move to the other | [Comparing two commits or branches](#comparing-two-commits-or-branches) |
+| squash my unpushed commits into one | `git reset --soft origin/main`, then commit; or in lazygit `4` → `v` → `s` | [Squash commits into one](#squash-commits-into-one) |
 | switch branch | `Space g w`, or **click the branch name** in the status bar | [Git history and branches](#git-history-and-branches) |
 | see a file's history | `Space g H` | [Git history and branches](#git-history-and-branches) |
 | review all my changes | `Space g v` | [Git history and branches](#git-history-and-branches) |
+| see my changed files in the sidebar and stage / commit them, like VS Code's Source Control | `Ctrl+Shift+G` or `Space g e`, or click **Source Control** above the file tree | [Source Control sidebar](#source-control-sidebar) |
 | switch to a branch that's open in another worktree | `Space g w` → pick it → *Switch this Neovim* (or `Space g W`) | [Worktrees](#worktrees) |
 | stage / unstage a file in the diff view | right-click it → *Stage File* (or `-`) | [Diff view right-click menu](#diff-view-right-click-menu) |
 | ignore a file in git | right-click it (explorer or diff view) → *Add to .gitignore* | [Diff view right-click menu](#diff-view-right-click-menu) |
@@ -87,6 +89,7 @@
 | chat with Copilot in a sidebar | `Space i 1` | [Chat walkthrough](#chat-walkthrough) |
 | chat with Claude Code / Codex | `Space i 2` / `Space i 3` | [Chat walkthrough](#chat-walkthrough) |
 | accept / reject an AI edit (chat) | `g 2` / `g 3` (`g v` to view diff) | [Chat walkthrough](#chat-walkthrough) |
+| change the AI model in an open chat | `g a` in the chat (normal mode) → the same agent → the model | [Chat sidebar keys](#chat-sidebar-keys) |
 | hide / close the chat | `Space i c` / `Ctrl+C` in chat | [Chat walkthrough](#chat-walkthrough) |
 | get back an earlier chat (after restarting Neovim) | `Space i r` (chat) · `Space C r` (Claude Code panel) · `Space a r` (CLI panel) | [Getting old chats back](#getting-old-chats-back) |
 | use Claude Code with real diffs | `Space C c` | [Claude Code panel](#claude-code-panel) |
@@ -126,7 +129,7 @@
 7. [Motions and jumps](#motions-and-jumps)
 8. [LSP and code](#lsp-and-code)
 9. [Diagnostics](#diagnostics)
-10. [Git](#git), [history and branches](#git-history-and-branches)
+10. [Git](#git), [Source Control sidebar](#source-control-sidebar), [squash commits](#squash-commits-into-one), [history and branches](#git-history-and-branches)
 11. [Tasks](#tasks) and [Zed keymaps](#zed-keymaps)
 12. [C and C++](#c-and-c)
 13. [AI](#ai): [completions](#copilot-completions), [chat walkthrough](#chat-walkthrough), [old chats](#getting-old-chats-back), [chat keys](#chat-sidebar-keys), [Claude Code](#claude-code-panel), [CLI agents](#cli-agents-panel)
@@ -147,7 +150,9 @@
 |---|---|---|
 | `Ctrl+P` | Quick open (files) ⭐ | |
 | `Ctrl+Shift+P` | Command palette ⭐ | ¹ |
-| `Ctrl+E` | Toggle file explorer ⭐ | VS Code: Ctrl+Shift+E |
+| `Ctrl+E` | Toggle file explorer ⭐ | |
+| `Ctrl+Shift+E` | Explorer in the sidebar ⭐ | ¹ |
+| `Ctrl+Shift+G` | Source Control (your git changes) in the sidebar ⭐ | ¹ |
 | `Ctrl+F` | Find in file ⭐ | |
 | `Ctrl+H` | Replace in file ⭐ | window-left is now `Ctrl+W h` |
 | `Alt+Z` | Toggle line wrap (in a diff: both sides together) ⭐ | |
@@ -164,7 +169,7 @@
 | `Ctrl+/` | Toggle terminal | VS Code: Ctrl+` |
 | `g c c` / `g c` | Toggle comment (line / selection) | VS Code: Ctrl+/ |
 | `Space c s` | Outline sidebar | |
-| `Space g g` | lazygit (Source Control) | |
+| `Space g g` | lazygit | |
 
 ¹ Needs the Windows Terminal setup (already done; restart Windows Terminal once). See [Troubleshooting](#troubleshooting).
 ² If F12 acts like End, your laptop sends End. See [Troubleshooting](#troubleshooting).
@@ -294,11 +299,12 @@ Your choices stay for the next search until Neovim quits. Advanced: type `text -
 | `Space E` | Explorer at the current working directory |
 | Rest the mouse on a file / folder | Tooltip with its full name and path ⭐ |
 | Right-click a file | Copy paths, **Add to .gitignore**, … (see below) ⭐ |
+| Click **Source Control** in the tab bar above the files | Switch the sidebar to your git changes ([Source Control sidebar](#source-control-sidebar)); click **Explorer** to come back ⭐ |
 | `H` / `I` inside the explorer | Hide / show dot files (`.vscode`, `.zed`, `.sdsingh` …) / git-ignored files (`.envrc`, `build/`, shown dimmed). Both are shown by default, like VS Code ⭐ |
 
 **Full file name** ⭐: rest the mouse on a file or folder for a tooltip with its full name and path (handy when names are cut off).
 
-**Inside the explorer:** `a` add file (end with `/` for a folder) · `d` delete · `r` rename · `c` copy · `m` move · `y` copy path · `p` paste · `H` hide / show dot files · `I` hide / show ignored files · `h`/`l` collapse/expand · `Enter` open · `?` help.
+**Inside the explorer:** `/` search (the box at the bottom) · `a` add file (end with `/` for a folder) · `d` delete · `r` rename · `c` copy · `m` move · `y` copy path · `p` paste · `H` hide / show dot files · `I` hide / show ignored files · `h`/`l` collapse/expand · `Enter` open · `?` help.
 
 ### Copy paths and right-click
 
@@ -456,6 +462,52 @@ lazygit also has a branch graph (*Commits* panel) and branch switching (*Branche
 **Diffs in lazygit** are side by side, with line numbers (via delta), in the colours of your current Neovim theme. Outside Neovim, they follow the tmux theme's light or dark setting. Press `|` to switch to a one-column view and back.
 
 **Side-by-side diff in the editor, from lazygit:** select a file, commit, file inside a commit, or branch, and press **`X`**. lazygit hides (it keeps running), and the diff opens in the editor with that file selected (for a file, only that file is listed) with BEFORE / AFTER on the left and right. Press `q` to close the diff, and lazygit comes back exactly where you were. For a branch, it shows what that branch changed since it split from yours. This only works for lazygit opened with `Space g g`, not the `Ctrl+B g` tmux pop-up.
+
+### Source Control sidebar
+
+Like VS Code's Source Control view: your changed files in the left sidebar, under **Staged Changes** and **Changes** (and **Merge Changes** during a merge). The coloured letter on the right says what happened: `M` modified, `A` added, `U` new (not in git yet), `D` deleted, `R` renamed, `!` conflict. The tab bar on top switches the sidebar between **Explorer** and **Source Control**; the number next to *Source Control* is how many files changed. (The explorer's search box is at the bottom of the sidebar, so the tab bar stays on the top line in both.)
+
+| Key | Does |
+|---|---|
+| `Ctrl+Shift+G`, `Space g e`, or click **Source Control** | Show it (`Space g e` again hides it) ⭐ |
+| `Ctrl+Shift+E`, or click **Explorer** | Back to the file tree ⭐ |
+| Double-click a file, or `Enter` | Its changes side by side in the editor, next to the sidebar (BEFORE left, AFTER right); the tab reads `Diff <name>`. For a change that isn't staged, the right side is your real file, so you can keep editing. `q` closes the diff ⭐ |
+| Click a group title (`STAGED CHANGES`, `CHANGES`) | Fold / unfold it |
+| `o` | Open the file |
+| `s` or `+` / `u` or `-` | Stage / unstage the file (on a group title: all of the group) ⭐ |
+| `d` | Discard the file's changes (asks first; a new file is deleted) |
+| `c` | Commit the staged changes: asks for the message. With nothing staged, offers to stage everything first ⭐ |
+| `R` | Refresh (normally automatic) |
+| Right-click, or `m` | Menu (below) ⭐ |
+| `?` | Show these keys |
+| `q` | Close |
+
+**Right-click menu:** on a file: *Open Changes*, *Open File*, *Stage* / *Unstage Changes*, *Discard Changes* (*Delete File* for a new file), *Copy Path*, *Copy Relative Path*, *Reveal in Explorer*, *File History*, *Add to .gitignore*. On a group title: *Stage All* / *Unstage All* / *Discard All Changes*. Everywhere: *Commit…*, *Pull*, *Push* (a branch that was never pushed goes to `origin` and is tracked from then on), *Refresh*, *Open lazygit*.
+
+It updates by itself when you save, when anything changes the repo (lazygit, a terminal, a commit), and when you come back to Neovim. git runs in the background, so a big repo doesn't freeze the editor. A new tab page (`Space Tab Tab`) keeps it, like the explorer.
+
+### Squash commits into one
+
+Turn several commits that aren't pushed yet into a single commit. Your files don't change.
+
+**Quickest, in a terminal** in the project:
+
+```bash
+git log --oneline origin/main..HEAD   # the commits that will be combined
+git reset --soft origin/main          # removes them, keeps all their changes staged
+git commit -m "One message for all of it"
+```
+
+Use your branch's remote name in place of `origin/main` if it's different (the status bar shows the branch).
+
+**In lazygit** (`Space g g`):
+
+1. `4` to go to the **Commits** panel. The cursor is on the newest commit.
+2. `v` to start selecting, then `j` down to the **second-oldest** of the commits to combine. Leave the oldest one out: the selected commits are squashed *into the commit below them*.
+3. `s` (squash) and confirm.
+4. On the combined commit, `r` to rewrite the message, then `Enter`.
+
+Only squash commits that aren't pushed yet. Squashing pushed commits needs a force-push (`git push --force-with-lease`), which rewrites history other people may already have.
 
 ### Commit hooks need an environment (venv, SDK …)
 
@@ -719,11 +771,11 @@ For any C++ project, clangd needs:
    | `g v` | View the change as a diff (`}` / `{` jump between changes) |
    | `g 2` | **Accept** this change |
    | `g 3` | **Reject** this change |
-   | `g 1` | Always accept this kind of change |
+   | `g 1` | Always accept **this kind** of change (the agent decides what counts: often just this command or tool, so other ones still ask) |
    | `g 4` | Cancel |
 
    Accepted changes are written to the file. To undo one: `u` in that file, or `Space g h r` on the change.
-   To stop being asked: `g t y` → **Auto** (edits allowed, risky commands still asked) or **YOLO** (everything allowed).
+   To stop being asked: `g t y` in the chat → **Auto** (reads, edits and safe commands allowed, the rest still asked) or **YOLO** (everything allowed), for that chat. For **every new chat**: `Space P` → *Chat approvals* ⭐ (also switches chats already open).
 7. **Hide or close:** `Space i c` hides the chat and keeps the conversation (same key reopens it). `Ctrl+C` in the chat closes it, but the agent keeps the conversation, so you can get it back later.
 8. **Get an old chat back** (also after quitting Neovim): `Space i r`, pick the agent, then pick the chat. See [Getting old chats back](#getting-old-chats-back).
 
@@ -758,7 +810,7 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | `Ctrl+S`, or `Enter` in normal mode | Send |
 | `q` | Stop the answer (the chat stays open, so you can type again) |
 | `Ctrl+C` | Close the chat **and end its Claude / Copilot / Codex session** (also from insert mode). Get it back later with `Space i r` |
-| `g a` | Switch backend / model |
+| `g a` | Switch backend / model. To change only the model and keep the chat going, pick the same agent (e.g. *copilot_acp*), then the model ⭐ |
 | `g x` | Clear the chat |
 | `g r` | Regenerate the last answer |
 | `g t y` | Approval mode (Ask / Auto / YOLO) |
@@ -979,7 +1031,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/zed.lua` | Loads `.zed/tasks.json` and `.zed/keymap*.json`, stops tasks when Neovim quits |
 | `lua/plugins/tasks.lua` | Task runner, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
 | `lua/config/autocmds.lua` | Language servers only on real files (none on `diffview://` buffers) |
-| `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel in the new tab |
+| `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel / Source Control in the new tab |
 | `lua/config/worktrees.lua` | `Space g w` / `Space g W`: open a branch's worktree instead of failing |
 | `lua/config/setup_panel.lua` | `Space P` setup panel |
 | `lua/config/settings.lua` | Per-user settings (`~/.config/sdsingh/settings.json`) with defaults |
@@ -993,7 +1045,8 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/diffview_menu.lua` | Diff view right-click menu (stage / unstage / discard / copy path …) |
 | `lua/plugins/diagnostics.lua` | `Space u v` levels, `DEFAULT_LEVEL` |
 | `lua/plugins/lang-cpp.lua` | clangd settings for the SDK; finds `build/<preset>/compile_commands.json` and the worktree fallback |
-| `lua/plugins/explorer.lua` | Explorer shows dot files and git-ignored files |
+| `lua/plugins/explorer.lua` | Explorer shows dot files and git-ignored files; Explorer / Source Control tab bar and keys |
+| `lua/config/scm.lua` | Source Control sidebar: changed files, stage / unstage / discard / commit, right-click menu |
 | `lua/plugins/colorscheme.lua` | Themes, theme picker, remembering your choice, monokai-pro explorer colours |
 | `lua/plugins/git.lua` | Branch tree, compare, file history, switch branch, clickable branch in the status bar |
 | `lua/config/git_tree_menu.lua` | Right-click menu in the branch tree |
@@ -1045,6 +1098,7 @@ zsh with oh-my-zsh and the powerlevel10k prompt ⭐. The config is `~/.zshrc` (s
 | Claude Code | The chat sidebar needs `CLAUDE_CODE_OAUTH_TOKEN`: runs `claude setup-token`, then paste the token (hidden while typing); it's saved to `~/.zshrc.local` (readable only by you), never into the config |
 | Codex | Runs `codex login`; choose ChatGPT account or API key (`OPENAI_API_KEY`) |
 | Default chat | Which AI `Space i c` starts with |
+| Chat approvals | What chat agents may do without asking: *Ask* every time, *Auto* (reads, edits, safe commands) or *YOLO* (everything) ⭐ |
 | Theme | The theme picker with live preview |
 | C/C++ compilers | Compilers clangd may ask for their headers (`--query-driver`), e.g. an SDK's `~/.sdk*/**/*-g++` |
 | Environment file names | Which files count as the project's environment file; first found wins |
