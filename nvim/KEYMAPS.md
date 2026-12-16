@@ -812,7 +812,7 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | `Space i r` | Resume an earlier chat (pick agent, then chat) |
 | `Space i A` (visual) | Add selection to the chat |
 | `Space i a` | Ready-made actions (explain, fix, tests…) |
-| `Space i q` | **AI usage**, like VS Code's Copilot menu: premium requests used / left, chat and completions, plan, reset date, and a warning when premium requests run out. `r` refreshes ⭐ |
+| `Space i q` | **AI usage**, like VS Code's Copilot menu: premium requests used / left, chat and completions, plan, reset date, and a warning when premium requests run out. `r` refreshes. On plans with token-based billing *every* Copilot chat model counts as premium, `auto` included: when they're used up, Copilot chat stops until the reset, so use Claude Code (`Space i 2`) or Codex (`Space i 3`) meanwhile; completions keep working ⭐ |
 | `Ctrl+S`, or `Enter` in normal mode | Send |
 | `q` | Stop the answer (the chat stays open, so you can type again) |
 | `Ctrl+C` | Close the chat **and end its Claude / Copilot / Codex session** (also from insert mode). Get it back later with `Space i r` |

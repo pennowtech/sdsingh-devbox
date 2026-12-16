@@ -29,9 +29,11 @@ local function render(q)
   end
   add("  GitHub Copilot  ·  plan: " .. (q.copilotPlan or "?"), "Title")
   add("")
+  -- token-based billing: no chat model is included, every chat answer counts as premium
+  local token_based = q.tokenBasedBillingEnabled == true
   local rows = {
-    { "Premium requests", q.premiumInteractions, "Claude, GPT-6 … in chat" },
-    { "Chat", q.chat, "standard models" },
+    { "Premium requests", q.premiumInteractions, token_based and "every chat model, auto included" or "Claude, GPT-6 … in chat" },
+    { "Chat", not token_based and q.chat or nil, "standard models" },
     { "Completions", q.completions, "inline suggestions" },
   }
   local warn
@@ -47,7 +49,9 @@ local function render(q)
           s.creditsUsed or 0, s.entitlement or 0, left), hl)
         if left <= 0 then
           warn = { r[1] .. " used up.", s.overagePermitted and "Extra requests are billed."
-            or "Premium models may be refused or replaced by a standard one until the reset." }
+            or (token_based and "Copilot chat stops until the reset: every model is premium."
+              or "Premium models may be refused or replaced by a standard one until the reset."),
+            token_based and not s.overagePermitted and "Meanwhile use Claude Code (Space i 2) or Codex (Space i 3)." or nil }
         end
       end
       add("  " .. string.rep(" ", 17) .. " " .. r[3], "Comment")
@@ -58,7 +62,7 @@ local function render(q)
   if warn then
     add("")
     add("  ⚠ " .. warn[1], "DiagnosticWarn")
-    add("    " .. warn[2], "DiagnosticWarn")
+    for i = 2, #warn do add("    " .. warn[i], "DiagnosticWarn") end
   end
   add("")
   add("  Claude Code: type \\usage in a Claude chat (Space i 2), or /usage in Space C c", "Comment")
