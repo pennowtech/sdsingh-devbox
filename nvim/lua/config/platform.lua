@@ -10,6 +10,22 @@ M.wsl = vim.fn.has("wsl") == 1
 M.linux = not M.windows and not M.mac
 
 local bash_path ---@type string|false|nil
+local windows_host ---@type string|nil
+
+--- address of the Windows host for servers running there (Ollama, Magnitude, …): under WSL with
+--- NAT networking it's the default gateway (it can change after a reboot); otherwise 127.0.0.1
+function M.windows_host()
+  if windows_host then return windows_host end
+  windows_host = "127.0.0.1"
+  if M.wsl then
+    local mode = vim.fn.executable("wslinfo") == 1 and vim.trim(vim.fn.system({ "wslinfo", "--networking-mode" })) or "nat"
+    if mode ~= "mirrored" then
+      local gateway = vim.fn.system({ "ip", "route", "show", "default" }):match("via ([%d%.]+)")
+      windows_host = gateway or windows_host
+    end
+  end
+  return windows_host
+end
 
 --- bash to run task commands with; on Windows only Git Bash (C:\Windows\System32\bash.exe
 --- would run them inside WSL instead)

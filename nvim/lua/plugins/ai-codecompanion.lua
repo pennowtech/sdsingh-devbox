@@ -3,6 +3,8 @@
 --   copilot_acp -> GitHub Copilot via the Copilot CLI (GH_HOST from your settings)
 --   claude_code -> Claude Code agent (ACP bridge, uses your `claude` login)
 --   codex       -> Codex agent       (ACP bridge, uses your `codex` login)
+--   opencode    -> OpenCode agent    (`opencode acp`): your own models from ~/.config/opencode,
+--                  e.g. local ones from Ollama or Magnitude (OpenAI-compatible servers)
 --
 -- NOTE: CodeCompanion's HTTP "copilot" adapter is hard-wired to github.com,
 -- so it cannot talk to GitHub Enterprise hosts. All backends here are ACP agents.
@@ -14,6 +16,7 @@ local function resume_chat()
     { "Copilot", "copilot_acp" },
     { "Claude Code", "claude_code" },
     { "Codex", "codex" },
+    { "OpenCode (local models)", "opencode" },
   }
   vim.ui.select(agents, { prompt = "Resume a chat with", format_item = function(a) return a[1] end }, function(a)
     if not a then return end
@@ -58,6 +61,13 @@ return {
               defaults = { auth_method = require("config.settings").get("codex.auth") or "chatgpt" },
             })
           end,
+          opencode = function()
+            -- opencode.json can use {env:WINDOWS_HOST} for servers on Windows (Ollama, Magnitude)
+            vim.env.WINDOWS_HOST = vim.env.WINDOWS_HOST or require("config.platform").windows_host()
+            return require("codecompanion.adapters").extend("opencode", {
+              defaults = { timeout = 60000 }, -- first start loads its providers
+            })
+          end,
         },
       },
       interactions = {
@@ -81,6 +91,7 @@ return {
       { "<leader>i1", "<cmd>CodeCompanionChat adapter=copilot_acp<cr>", desc = "New chat: Copilot" },
       { "<leader>i2", "<cmd>CodeCompanionChat adapter=claude_code<cr>", desc = "New chat: Claude Code" },
       { "<leader>i3", "<cmd>CodeCompanionChat adapter=codex<cr>", desc = "New chat: Codex" },
+      { "<leader>i4", "<cmd>CodeCompanionChat adapter=opencode<cr>", desc = "New chat: OpenCode (local models)" },
       { "<leader>ir", resume_chat, desc = "Resume a previous chat" },
       { "<leader>ia", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "Actions palette" },
       { "<leader>iA", "<cmd>CodeCompanionChat Add<cr>", mode = "v", desc = "Add selection to chat" },

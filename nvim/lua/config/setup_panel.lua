@@ -208,7 +208,7 @@ local function ai_items()
   local copilot_auth = exists("~/.config/github-copilot/apps.json") or exists("~/.config/github-copilot/hosts.json")
     or exists("~/.config/github-copilot/auth.db")
   local has = function(bin) return vim.fn.executable(bin) == 1 end
-  local chat_names = { copilot_acp = "Copilot", claude_code = "Claude Code", codex = "Codex" }
+  local chat_names = { copilot_acp = "Copilot", claude_code = "Claude Code", codex = "Codex", opencode = "OpenCode" }
   local approval_names = {
     ask = "Ask every time",
     auto = "Auto: reads, edits, safe commands",
@@ -279,13 +279,14 @@ local function ai_items()
       label = "Default chat",
       status = "info",
       value = chat_names[settings.get("chat.default")] or settings.get("chat.default"),
-      hint = "Which AI the chat sidebar (Space i c) starts with; Space i 1/2/3 pick one directly.",
+      hint = "Which AI the chat sidebar (Space i c) starts with; Space i 1/2/3/4 pick one directly.",
       action_label = "change",
       action = function()
         choose("chat.default", {
           { text = "Copilot", value = "copilot_acp" },
           { text = "Claude Code", value = "claude_code" },
           { text = "Codex", value = "codex" },
+          { text = "OpenCode (local models)", value = "opencode" },
         }, "Chat sidebar starts with", "The default chat")
       end,
     },

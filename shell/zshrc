@@ -17,6 +17,11 @@ plugins=(git zsh-autosuggestions zsh-syntax-highlighting)
 # Programs installed outside apt: Neovim (/opt), lazygit and helpers (~/.local/bin), Node (nvm), Rust
 export PATH="$PATH:/opt/nvim-linux-x86_64/bin:/opt/nvim-linux-arm64/bin:$HOME/.local/bin"
 [ -x /opt/homebrew/bin/brew ] && eval "$(/opt/homebrew/bin/brew shellenv)"  # macOS (Apple silicon)
+# WSL (NAT networking): Windows' address, for servers running there (Ollama, Magnitude); use it
+# in tool configs, e.g. "http://{env:WINDOWS_HOST}:11434/v1" in ~/.config/opencode/opencode.json
+if [ -n "${WSL_DISTRO_NAME:-}" ] && [ "$(wslinfo --networking-mode 2>/dev/null)" != mirrored ]; then
+  export WINDOWS_HOST=$(ip route show default 2>/dev/null | awk '{print $3; exit}')
+fi
 export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"

@@ -89,6 +89,7 @@
 | accept a Copilot suggestion | `Tab` | [Copilot completions](#copilot-completions) |
 | chat with Copilot in a sidebar | `Space i 1` | [Chat walkthrough](#chat-walkthrough) |
 | chat with Claude Code / Codex | `Space i 2` / `Space i 3` | [Chat walkthrough](#chat-walkthrough) |
+| chat with my own / local models (Ollama, Magnitude, …) | `Space i 4` (OpenCode) | [Local models in the chat](#local-models-in-the-chat-opencode) |
 | accept / reject an AI edit (chat) | `g 2` / `g 3` (`g v` to view diff) | [Chat walkthrough](#chat-walkthrough) |
 | change the AI model in an open chat | `g a` in the chat (normal mode) → the same agent → the model | [Chat sidebar keys](#chat-sidebar-keys) |
 | see how much Copilot I have left (premium requests, reset date) | `Space i q` | [Chat sidebar keys](#chat-sidebar-keys) |
@@ -765,7 +766,7 @@ For any C++ project, clangd needs:
 ### Chat walkthrough
 
 1. **Save your files** (`Ctrl+S`). The agent reads files from disk.
-2. **Open a chat:** `Space i 1` = Copilot, `Space i 2` = Claude Code, `Space i 3` = Codex. The first start takes a few seconds.
+2. **Open a chat:** `Space i 1` = Copilot, `Space i 2` = Claude Code, `Space i 3` = Codex, `Space i 4` = OpenCode with your own / local models. The first start takes a few seconds.
 3. **Add context (optional):** select code and press `Space i A`, or type `#{buffer}` (this file) or `#{diagnostics}` in your message.
 4. **Ask:** type in the chat, then `Ctrl+S` to send (or `Esc`, then `Enter`). `q` stops the answer.
 5. **Ask for a change**, e.g. "add null checks to the constructor in #{buffer}".
@@ -808,7 +809,7 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | Key | Does |
 |---|---|
 | `Space i c` | Show / hide the chat (hiding keeps the session running) |
-| `Space i 1` / `Space i 2` / `Space i 3` | New chat: Copilot / Claude Code / Codex |
+| `Space i 1` / `Space i 2` / `Space i 3` / `Space i 4` | New chat: Copilot / Claude Code / Codex / OpenCode (local models) |
 | `Space i r` | Resume an earlier chat (pick agent, then chat) |
 | `Space i A` (visual) | Add selection to the chat |
 | `Space i a` | Ready-made actions (explain, fix, tests…) |
@@ -825,6 +826,37 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | `\compact`, `\usage` etc. | The agent's own slash commands, typed with a **backslash** (sent as `/compact`, `/usage`); typing `\` lists them. `\usage` in a Claude chat shows your Claude plan usage ⭐ |
 
 Copilot in the chat runs through the Copilot CLI, because CodeCompanion's built-in Copilot connection only works with github.com.
+
+### Local models in the chat (OpenCode)
+
+`Space i 4` opens a chat with [OpenCode](https://opencode.ai), an agent like Claude Code that works with **any** model: local ones from Ollama or Magnitude, or any OpenAI-compatible server. It edits files, runs commands and asks for approval exactly like the other chats; `g a` → *opencode* → the model switches models, and `Space i r` resumes its chats. Make it the default with `Space P` → Default chat.
+
+The models come from `~/.config/opencode/opencode.json` (yours, not part of this repo). In WSL, servers running on Windows are at `{env:WINDOWS_HOST}`, which the shell and Neovim fill in with Windows' address (it can change after a reboot):
+
+```json
+{
+  "provider": {
+    "ollama": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Ollama",
+      "options": { "baseURL": "http://{env:WINDOWS_HOST}:11434/v1" },
+      "models": { "qwen3-coder:30b": { "name": "Qwen3 Coder 30B", "tools": true, "limit": { "context": 32768, "output": 8192 } } }
+    },
+    "magnitude": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Magnitude",
+      "options": { "baseURL": "http://{env:WINDOWS_HOST}:10100/inference/v1", "apiKey": "{env:MAGNITUDE_API_KEY}" },
+      "models": { "<model id>": { "name": "…", "tools": true } }
+    }
+  },
+  "model": "ollama/qwen3-coder:30b"
+}
+```
+
+- **Model ids** must be the server's own: `ollama list`, or for Magnitude `magnitude models list` (the long `hf:…` id). Check with `opencode models`.
+- **Ollama on Windows** must accept connections from WSL: set the Windows user variable `OLLAMA_HOST=0.0.0.0`, and restart Ollama. Agents need a long context: also set `OLLAMA_CONTEXT_LENGTH=32768` (Ollama's default is too short for the agent's instructions, so tools fail).
+- **Magnitude** wants its key from WSL (Settings → Network access); put it in `~/.zshrc.local` as `MAGNITUDE_API_KEY` (or straight into `opencode.json`; keep that file readable only by you: `chmod 600`).
+- **Pick a model that fits:** an agent's opening instructions are ~15–20 K tokens. A model that just fits in the GPU has no room left for that (Magnitude: *"the request's context needs … bytes of memory"*). Use a smaller model, a shorter context, or let it use system RAM. Models need tool support (`"tools": true`).
 
 ### Claude Code panel
 
@@ -857,7 +889,7 @@ To check the connection, type `/ide` in Claude; it should list Neovim.
 
 - **LazyVim extra:** `:LazyExtras` → an `ai.*` entry → `x`. Watch for key clashes on `Space a`.
 - **Another CLI in the agents panel:** add it to `tools` in `lua/plugins/ai-sidekick.lua`.
-- **Another chat backend:** add an ACP adapter (e.g. `gemini_cli`, `opencode`) in `lua/plugins/ai-codecompanion.lua`.
+- **Another chat backend:** add an ACP adapter (e.g. `gemini_cli`, `goose`) in `lua/plugins/ai-codecompanion.lua`.
 
 ---
 
@@ -1038,7 +1070,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/plugins/tasks.lua` | Task runner, status icons in the task list, task list width, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
 | `lua/config/autocmds.lua` | Language servers only on real files (none on `diffview://` buffers) |
 | `lua/config/ai_usage.lua` | `Space i q` AI usage popup (asks the Copilot language server) |
-| `lua/config/platform.lua` | Linux / macOS / Windows / WSL differences: which shell runs tasks, Windows clipboard and paths |
+| `lua/config/platform.lua` | Linux / macOS / Windows / WSL differences: which shell runs tasks, Windows clipboard and paths, Windows' address from WSL (`WINDOWS_HOST`) |
 | `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel / Source Control in the new tab |
 | `lua/config/worktrees.lua` | `Space g w` / `Space g W`: open a branch's worktree instead of failing |
 | `lua/config/setup_panel.lua` | `Space P` setup panel |
@@ -1066,7 +1098,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/plugins/ui-tweaks.lua` | Tab bar icon colours follow the theme; tinted panel backgrounds |
 | `lua/plugins/lang-markdown.lua` | Markdown rendering, browser preview, lint rules |
 | `lua/plugins/ai-copilot.lua` | Copilot (host from the settings file) |
-| `lua/plugins/ai-codecompanion.lua` | Chat sidebar backends |
+| `lua/plugins/ai-codecompanion.lua` | Chat sidebar backends (Copilot, Claude Code, Codex, OpenCode) |
 | `lua/plugins/ai-claudecode.lua` | Claude Code panel |
 | `lua/plugins/ai-sidekick.lua` | CLI agents panel, next-edit suggestions |
 
