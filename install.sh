@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# sdsingh-devbox installer: links the configs in this repo into place, then installs the tools.
-#   bash install.sh                 # everything (asks for your password once, for apt)
+# sdsingh-devbox installer for Linux (Ubuntu / Debian, WSL) and macOS: links the configs in this
+# repo into place, then installs the tools. On Windows (without WSL) use install.ps1 instead.
+#   bash install.sh                 # everything (Linux: asks for your password once, for apt;
+#                                   #  macOS: uses Homebrew)
 #   bash install.sh --config-only   # only link the configs + shell snippet, no downloads
 #   bash install.sh --link-only     # only link the configs
 # Safe to run again. A file or folder that's already there (and isn't our link) is moved to
@@ -22,7 +24,10 @@ LINKS=(
   "bin/tmux-switch:.local/bin/tmux-switch"
   "bin/tmux-weather:.local/bin/tmux-weather"
   "bin/delta-lazygit:.local/bin/delta-lazygit"
+  "bin/clipboard-copy:.local/bin/clipboard-copy"
 )
+# macOS: lazygit reads its config from ~/Library/Application Support, not ~/.config
+[ "$(uname -s)" = Darwin ] && LINKS+=("lazygit/config.yml:Library/Application Support/lazygit/config.yml")
 
 printf '\n\033[1;34m==> Linking configs from %s\033[0m\n' "$REPO"
 for pair in "${LINKS[@]}"; do

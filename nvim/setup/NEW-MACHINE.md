@@ -1,6 +1,6 @@
 # Moving this setup to a new machine
 
-How to get the same Neovim (LazyVim), tmux, AI tools and Windows Terminal setup on another PC. The steps below assume Windows 11 with WSL and Ubuntu 24.04; any Ubuntu works the same.
+How to get the same Neovim (LazyVim), tmux, AI tools and Windows Terminal setup on another PC. The steps below assume Windows 11 with WSL and Ubuntu 24.04; any Ubuntu works the same. For a Mac or for Windows without WSL, see [Other systems](#other-systems-macos-windows).
 
 ## Short version
 
@@ -151,6 +151,25 @@ If `.envrc` activates a venv or SDK (e.g. for the commit hooks), create it the w
 | `:ProjectEnv` in the project | Lists `VIRTUAL_ENV` and `PATH` from `.envrc` |
 | Commit from lazygit (`Space g g`) | The hooks run (no "command not found") |
 | `Space g W` | Your worktrees (after re-creating them with `git worktree add`) |
+
+## Other systems (macOS, Windows)
+
+**macOS:** install [Homebrew](https://brew.sh) first, then the same two commands as above (`git clone …` and `bash ~/sdsingh-devbox/install.sh`). Neovim, lazygit, Node.js, tmux and the rest come from Homebrew instead of `apt`; everything else (configs, zsh, plugins, language servers) is the same. Use any terminal with a Nerd Font (e.g. iTerm2, Ghostty, WezTerm). Skip [step 5](#5-windows-side).
+
+**Windows without WSL**, in PowerShell:
+
+```powershell
+git clone https://github.com/pennowtech/sdsingh-devbox.git $HOME\sdsingh-devbox
+powershell -ExecutionPolicy Bypass -File $HOME\sdsingh-devbox\install.ps1
+```
+
+- Installs with `winget`: Neovim, Git (with Git Bash), ripgrep, fd, fzf, lazygit, Node.js, CMake, LLVM (C compiler for syntax highlighting), bat, delta, zoxide, eza, Python, JetBrainsMono Nerd Font.
+- Links the Neovim config to `%LOCALAPPDATA%\nvim` (a folder junction, no admin rights needed); then the AI CLIs (npm), Neovim plugins and language servers, as on Linux.
+- **Tasks** run with Git Bash, so `.sdsingh/tasks.json` and `.envrc` files work unchanged (Linux-only commands inside them, like the SDK or QEMU, of course don't).
+- **Not on Windows:** tmux and zsh (use Windows Terminal tabs / splits and PowerShell). The Claude token from `Space P` goes into your Windows user environment instead of `~/.zshrc.local`.
+- Then [step 4](#4-log-in) (logins) and [step 5](#5-windows-side) (font, Windows Terminal keys).
+
+`install.ps1 -ConfigOnly` only links the config.
 
 ## Keeping two machines in sync
 

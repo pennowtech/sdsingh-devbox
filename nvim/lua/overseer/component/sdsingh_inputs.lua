@@ -29,7 +29,7 @@ return {
             return
           end
           local raw = params.raw
-          task.cmd = { "bash", "-c", inputs.substitute(raw.cmd, values) }
+          task.cmd = require("config.platform").shell_cmd(inputs.substitute(raw.cmd, values))
           task.cwd = inputs.substitute(raw.cwd, values)
           local env = {}
           for k, v in pairs(raw.env or {}) do env[k] = inputs.substitute(v, values) end

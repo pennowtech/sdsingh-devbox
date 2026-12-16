@@ -131,7 +131,7 @@ local function task_def(t, root, inputs)
   local cwd = t.cwd and expand(t.cwd, root) or root
   local def = {
     name = t.label,
-    cmd = { "bash", "-c", cmd },
+    cmd = require("config.platform").shell_cmd(cmd),
     cwd = cwd,
     env = env,
     components = { "default" },

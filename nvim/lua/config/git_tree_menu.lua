@@ -14,7 +14,7 @@ end
 local function copy(text, what)
   vim.fn.setreg("+", text)
   vim.fn.setreg('"', text)
-  if vim.fn.executable("clip.exe") == 1 then vim.system({ "clip.exe" }, { stdin = text }) end
+  require("config.platform").copy_to_windows(text)
   vim.notify(what .. ":\n" .. text, vim.log.levels.INFO, { title = "Copied" })
 end
 

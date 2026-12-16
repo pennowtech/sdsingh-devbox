@@ -47,9 +47,7 @@ end
 local function copy(text, what)
   vim.fn.setreg("+", text)
   vim.fn.setreg('"', text)
-  if vim.fn.executable("clip.exe") == 1 then -- WSL: make sure Windows gets it too
-    vim.system({ "clip.exe" }, { stdin = text })
-  end
+  require("config.platform").copy_to_windows(text) -- WSL: make sure Windows gets it too
   vim.notify(what .. ":\n" .. text, vim.log.levels.INFO, { title = "Copied" })
 end
 
@@ -68,7 +66,8 @@ function M.copy_path(kind, buf)
   elseif kind == "dir" then
     copy(vim.fn.fnamemodify(file, ":h"), "Folder path")
   elseif kind == "windows" then
-    local win = vim.trim(vim.fn.system({ "wslpath", "-w", file }))
+    local win = require("config.platform").windows_path(file)
+    if not win then return vim.notify("No Windows path here (not on Windows / WSL)", vim.log.levels.INFO) end
     copy(win, "Windows path")
   end
 end

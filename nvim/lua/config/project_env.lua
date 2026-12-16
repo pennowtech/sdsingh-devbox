@@ -22,7 +22,13 @@ local function restore()
 end
 
 local function load(root, quiet, file)
-  local res = vim.system({ "bash", "-c", 'set -a; source "$1" >/dev/null 2>&1; status=$?; env -0; exit $status', "bash", file },
+  local bash = require("config.platform").bash()
+  if not bash then -- .envrc files are bash; on Windows that needs Git Bash
+    vim.notify("Can't load " .. vim.fn.fnamemodify(file, ":t") .. ": it needs bash (on Windows: Git for Windows)",
+      vim.log.levels.WARN, { title = "Project environment" })
+    return
+  end
+  local res = vim.system({ bash, "-c", 'set -a; source "$1" >/dev/null 2>&1; status=$?; env -0; exit $status', "bash", file },
     { cwd = root, text = true }):wait()
   if res.code ~= 0 then
     vim.notify(vim.fn.fnamemodify(file, ":t") .. " failed (exit " .. res.code .. "):\n" .. file, vim.log.levels.ERROR, { title = "Project environment" })

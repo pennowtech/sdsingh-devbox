@@ -91,6 +91,8 @@
 | chat with Claude Code / Codex | `Space i 2` / `Space i 3` | [Chat walkthrough](#chat-walkthrough) |
 | accept / reject an AI edit (chat) | `g 2` / `g 3` (`g v` to view diff) | [Chat walkthrough](#chat-walkthrough) |
 | change the AI model in an open chat | `g a` in the chat (normal mode) → the same agent → the model | [Chat sidebar keys](#chat-sidebar-keys) |
+| see how much Copilot I have left (premium requests, reset date) | `Space i q` | [Chat sidebar keys](#chat-sidebar-keys) |
+| see my Claude usage | `\usage` in a Claude chat (`Space i 2`), or `/usage` in `Space C c` | [Chat sidebar keys](#chat-sidebar-keys) |
 | hide / close the chat | `Space i c` / `Ctrl+C` in chat | [Chat walkthrough](#chat-walkthrough) |
 | get back an earlier chat (after restarting Neovim) | `Space i r` (chat) · `Space C r` (Claude Code panel) · `Space a r` (CLI panel) | [Getting old chats back](#getting-old-chats-back) |
 | use Claude Code with real diffs | `Space C c` | [Claude Code panel](#claude-code-panel) |
@@ -810,6 +812,7 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | `Space i r` | Resume an earlier chat (pick agent, then chat) |
 | `Space i A` (visual) | Add selection to the chat |
 | `Space i a` | Ready-made actions (explain, fix, tests…) |
+| `Space i q` | **AI usage**, like VS Code's Copilot menu: premium requests used / left, chat and completions, plan, reset date, and a warning when premium requests run out. `r` refreshes ⭐ |
 | `Ctrl+S`, or `Enter` in normal mode | Send |
 | `q` | Stop the answer (the chat stays open, so you can type again) |
 | `Ctrl+C` | Close the chat **and end its Claude / Copilot / Codex session** (also from insert mode). Get it back later with `Space i r` |
@@ -819,7 +822,7 @@ If the list says *No previous sessions found*, Neovim was started in a different
 | `g t y` | Approval mode (Ask / Auto / YOLO) |
 | `?` | All chat keys |
 | `#{buffer}`, `#{diagnostics}`, `/file` | Add context in a message |
-| `\compact` etc. | The agent's own slash commands (typed with `\`) |
+| `\compact`, `\usage` etc. | The agent's own slash commands, typed with a **backslash** (sent as `/compact`, `/usage`); typing `\` lists them. `\usage` in a Claude chat shows your Claude plan usage ⭐ |
 
 Copilot in the chat runs through the Copilot CLI, because CodeCompanion's built-in Copilot connection only works with github.com.
 
@@ -1034,6 +1037,8 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/zed.lua` | Loads `.zed/tasks.json` and `.zed/keymap*.json`, stops tasks when Neovim quits |
 | `lua/plugins/tasks.lua` | Task runner, status icons in the task list, task list width, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
 | `lua/config/autocmds.lua` | Language servers only on real files (none on `diffview://` buffers) |
+| `lua/config/ai_usage.lua` | `Space i q` AI usage popup (asks the Copilot language server) |
+| `lua/config/platform.lua` | Linux / macOS / Windows / WSL differences: which shell runs tasks, Windows clipboard and paths |
 | `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel / Source Control in the new tab |
 | `lua/config/worktrees.lua` | `Space g w` / `Space g W`: open a branch's worktree instead of failing |
 | `lua/config/setup_panel.lua` | `Space P` setup panel |

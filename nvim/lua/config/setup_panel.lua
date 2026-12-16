@@ -21,7 +21,7 @@ local function notify(msg, level)
 end
 
 local function in_terminal(cmd, title)
-  Snacks.terminal.open({ "bash", "-lc", cmd .. '; echo; read -rp "Press Enter to close" _' }, {
+  Snacks.terminal.open(require("config.platform").shell_cmd_wait(cmd), {
     win = { position = "float", title = " " .. title .. " ", border = "rounded", width = 0.7, height = 0.6 },
     auto_close = true,
     interactive = true,
@@ -157,6 +157,14 @@ local function save_claude_token(token)
   vim.fn.writefile(lines, file)
   vim.uv.fs_chmod(file, 384) -- 0600: only you can read it
   vim.env.CLAUDE_CODE_OAUTH_TOKEN = token
+  -- Windows: PowerShell doesn't read ~/.zshrc.local; keep it in your user environment instead
+  if require("config.platform").windows then
+    if token then
+      vim.system({ "setx", "CLAUDE_CODE_OAUTH_TOKEN", token }):wait()
+    else
+      vim.system({ "reg", "delete", "HKCU\\Environment", "/v", "CLAUDE_CODE_OAUTH_TOKEN", "/f" }):wait()
+    end
+  end
 end
 
 local function claude_action()

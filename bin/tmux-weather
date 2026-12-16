@@ -18,7 +18,7 @@ PY
 [ -n "$LAT" ] || exit 0
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/tmux-weather"
 mkdir -p "$(dirname "$CACHE")"
-if [ -f "$CACHE" ] && [ $(( $(date +%s) - $(stat -c %Y "$CACHE") )) -lt 900 ]; then cat "$CACHE"; exit; fi
+if [ -f "$CACHE" ] && [ $(( $(date +%s) - $(stat -c %Y "$CACHE" 2>/dev/null || stat -f %m "$CACHE") )) -lt 900 ]; then cat "$CACHE"; exit; fi
 json=$(curl -fsS --max-time 4 "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON&current=temperature_2m,weather_code,is_day&timezone=auto") || { cat "$CACHE" 2>/dev/null; exit; }
 out=$(python3 -c '
 import json,sys

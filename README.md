@@ -1,6 +1,6 @@
 # sdsingh-devbox
 
-My Neovim + tmux development setup for Ubuntu and WSL2: editor, git, tasks, AI assistants and terminal, installed with one command.
+My Neovim + tmux development setup for Ubuntu and WSL2 (also macOS and Windows): editor, git, tasks, AI assistants and terminal, installed with one command.
 A setup panel (`Space P`) adapts it to your own projects, keys and accounts.
 
 ![Editor with file explorer, code and a finished build task](docs/screenshots/editor.png)
@@ -24,17 +24,30 @@ A setup panel (`Space P`) adapts it to your own projects, keys and accounts.
 
 ## Install
 
-Made for Ubuntu 24.04 (native or WSL2). Your terminal needs a [Nerd Font](https://www.nerdfonts.com/); the screenshots use JetBrainsMono Nerd Font.
+Made for Ubuntu 24.04 (native or WSL2, x86_64 or arm64); macOS and Windows work too. Your terminal needs a [Nerd Font](https://www.nerdfonts.com/); the screenshots use JetBrainsMono Nerd Font.
+
+**Linux, WSL, macOS:**
 
 ```sh
 git clone https://github.com/pennowtech/sdsingh-devbox.git ~/sdsingh-devbox
 bash ~/sdsingh-devbox/install.sh
 ```
 
+On macOS it uses [Homebrew](https://brew.sh) (install that first) instead of `apt`.
+
+**Windows (without WSL)**, in PowerShell:
+
+```powershell
+git clone https://github.com/pennowtech/sdsingh-devbox.git $HOME\sdsingh-devbox
+powershell -ExecutionPolicy Bypass -File $HOME\sdsingh-devbox\install.ps1
+```
+
+It installs the programs with `winget`, links the Neovim config to `%LOCALAPPDATA%\nvim` and sets up plugins and language servers. tmux and zsh don't exist on Windows; tasks run with Git Bash, so the same task files work.
+
 What it does:
 
 1. Links the configs into place: `~/.config/nvim`, `~/.zshrc`, `~/.p10k.zsh`, `~/.tmux.conf`, lazygit, markdownlint, a few scripts in `~/.local/bin`. Anything already there is moved to `*.bak-<date>` first.
-2. Installs Neovim 0.12, lazygit, Node.js, the AI CLIs, tmux plugins, Neovim plugins (pinned in `lazy-lock.json`) and language servers. It asks for your password once, for `apt`, and takes about 15 minutes.
+2. Installs Neovim 0.12, lazygit, Node.js, the AI CLIs, tmux plugins, Neovim plugins (pinned in `lazy-lock.json`) and language servers. On Linux it asks for your password once, for `apt`; on macOS it uses Homebrew. It takes about 15 minutes.
 3. Sets up the shell: zsh as your login shell, oh-my-zsh with the powerlevel10k prompt, autosuggestions, syntax highlighting, zoxide, fzf and eza. Your own lines and tokens go in `~/.zshrc.local`, which is never part of this repo.
 
 Only want the configs? Run `bash install.sh --config-only` (no downloads) or `--link-only`.
@@ -81,13 +94,14 @@ To change the config itself, edit the files in `~/sdsingh-devbox` (that's where 
 ## Layout
 
 ```text
-install.sh          links everything, then runs nvim/setup/install.sh
+install.sh          Linux / WSL / macOS: links everything, then runs nvim/setup/install.sh
+install.ps1         Windows (without WSL): winget, Neovim config link, plugins, language servers
 nvim/               -> ~/.config/nvim   (Neovim config, KEYMAPS.md, setup/)
 shell/              -> ~/.zshrc, ~/.p10k.zsh
 tmux/               -> ~/.tmux.conf, ~/.config/tmux/theme-setup.conf
 lazygit/            -> ~/.config/lazygit/config.yml
 markdownlint/       -> ~/.config/markdownlint/
-bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs)
+bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs, clipboard)
 docs/screenshots/   the images above
 ```
 

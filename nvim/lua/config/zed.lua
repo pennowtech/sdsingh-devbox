@@ -59,7 +59,7 @@ M.provider = {
           builder = function()
             return {
               name = t.label, -- shown in the task list instead of the command
-              cmd = { "bash", "-c", cmd },
+              cmd = require("config.platform").shell_cmd(cmd),
               cwd = t.cwd and t.cwd:gsub("%$ZED_WORKTREE_ROOT", r) or r,
               env = vim.tbl_extend("force", { ZED_WORKTREE_ROOT = r }, t.env or {}),
               components = { "default" },

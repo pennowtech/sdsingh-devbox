@@ -84,3 +84,6 @@ map({ "n", "i", "x" }, "<A-z>", function() wrap_toggle:toggle() end, { desc = "T
 -- Setup panel: project tasks / environment, AI logins, per-user settings (lua/config/setup_panel.lua)
 require("config.setup_panel").setup()
 map("n", "<leader>P", function() require("config.setup_panel").open() end, { desc = "Setup (preferences)" })
+
+-- Space i q: AI usage (Copilot premium requests / chat / completions, reset date), like VS Code
+vim.keymap.set("n", "<leader>iq", function() require("config.ai_usage").open() end, { desc = "AI usage (Copilot quota)" })
