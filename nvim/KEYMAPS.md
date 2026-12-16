@@ -617,7 +617,7 @@ The task runner (overseer) is VS Code's *Run Task*.
 | Key | Does |
 |---|---|
 | `Ctrl+Shift+B`, `Space o o` | Pick a task and run it; the task panel opens ⭐ |
-| `Space o w` | Show / hide the task panel (list on the left, output on the right) |
+| `Space o w` | Show / hide the task panel (list on the left, output on the right). The list keeps its width when you open or close the file explorer or Source Control; drag its border to change it |
 | `q` in the panel, `Space o c` | **Close the panel** (the task keeps running) ⭐ |
 | Double-click, `Ctrl+click`, `gf` or `Enter` on an error in the output | **Open that file at the line** (`file.cpp:42:7: error …`) in the editor, also for long paths the panel wrapped and paths relative to a sub-folder ⭐ |
 | Right-click a task (list or output), or `m` on it | **Task menu**: Stop Task / Restart Task (or Run Again when finished), Copy Task Name, Copy Command, Show Output, Remove from List ⭐ |
@@ -627,7 +627,7 @@ The task runner (overseer) is VS Code's *Run Task*.
 
 **One line per task:** running a task again (e.g. `Alt+R` keys, `Space o r`) reuses its line in the list instead of adding a new one. If the old run is still going (e.g. QEMU), it's stopped first, so it works as a restart.
 
-**Progress:** the task list shows each task's **name** and status ⭐; the status line (bottom right) counts running / finished / failed tasks, and a notification pops up when a task ends.
+**Progress:** the task list shows each task's **name** with a status icon ⭐: a green **tick** when it succeeded, a red **cross** when it failed, a blue **arrow** while it runs, a clock while it waits to start, and a yellow "no entry" sign when it was stopped. The status line (bottom right) counts running / finished / failed tasks, and a notification pops up when a task ends.
 
 **Quitting Neovim stops every task you started from it** ⭐ (e.g. QEMU), with `:qa`, `Space q q` or a crash. Shut the VM down first (`Alt+r q x`, or `poweroff` in the QEMU shell) if you want a clean guest shutdown. To keep something running after Neovim closes, start it from a normal terminal instead.
 
@@ -1029,7 +1029,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/keymaps.lua` | VS Code shortcuts, Ctrl+Click |
 | `lua/config/help.lua` | `Space h` tabbed help and search (built from this file's tables) |
 | `lua/config/zed.lua` | Loads `.zed/tasks.json` and `.zed/keymap*.json`, stops tasks when Neovim quits |
-| `lua/plugins/tasks.lua` | Task runner, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
+| `lua/plugins/tasks.lua` | Task runner, status icons in the task list, task list width, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
 | `lua/config/autocmds.lua` | Language servers only on real files (none on `diffview://` buffers) |
 | `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel / Source Control in the new tab |
 | `lua/config/worktrees.lua` | `Space g w` / `Space g W`: open a branch's worktree instead of failing |

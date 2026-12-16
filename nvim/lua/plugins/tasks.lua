@@ -16,6 +16,66 @@ vim.api.nvim_create_autocmd("User", {
   end,
 })
 
+-- Task list rows: an icon instead of the status word (✓ done, ✗ failed, → running …)
+local STATUS_ICON = {
+  SUCCESS = { "\u{f00c}", "DiagnosticOk" }, -- check
+  FAILURE = { "\u{f00d}", "DiagnosticError" }, -- cross
+  RUNNING = { "\u{f061}", "DiagnosticInfo" }, -- right arrow
+  PENDING = { "\u{f017}", "Comment" }, -- clock: not started yet
+  CANCELED = { "\u{f05e}", "DiagnosticWarn" }, -- stopped
+}
+
+local function render_task(task)
+  local r = require("overseer.render")
+  local icon = STATUS_ICON[task.status] or { task.status, "Overseer" .. task.status }
+  local ret = { { { icon[1], icon[2] }, { " " }, { task.name, "OverseerTask" } } }
+  vim.list_extend(ret, r.source_lines(task))
+  table.insert(ret, r.join(r.duration(task), r.time_since_completed(task, { hl_group = "Comment" })))
+  vim.list_extend(ret, r.result_lines(task, { oneline = true }))
+  vim.list_extend(ret, r.output_lines(task, { num_lines = 1 }))
+  return r.remove_empty_lines(ret)
+end
+
+-- The task list shares the bottom panel with the task output. A sidebar opened or closed later
+-- (file explorer, Source Control) takes columns from the list or gives it all the freed ones.
+-- Keep the list at its width: 40 columns, or whatever you last dragged it to.
+local list_width = 40
+local layout_changing = false
+
+local function task_lists()
+  local out = {}
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_is_valid(w) and vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "OverseerList"
+      and vim.api.nvim_win_get_width(w) < vim.o.columns then -- shares its row with the output
+      table.insert(out, w)
+    end
+  end
+  return out
+end
+
+local width_group = vim.api.nvim_create_augroup("task_list_width", { clear = true })
+vim.api.nvim_create_autocmd({ "WinNew", "WinClosed", "VimResized" }, {
+  group = width_group,
+  callback = function()
+    layout_changing = true
+    vim.schedule(function()
+      for _, w in ipairs(task_lists()) do
+        if vim.api.nvim_win_get_width(w) ~= list_width then pcall(vim.api.nvim_win_set_width, w, list_width) end
+      end
+      layout_changing = false
+    end)
+  end,
+})
+vim.api.nvim_create_autocmd("WinResized", {
+  group = width_group,
+  callback = function()
+    if layout_changing then return end
+    for _, w in ipairs(task_lists()) do -- you dragged the border: keep that width from now on
+      if vim.tbl_contains(vim.v.event.windows, w) then list_width = math.max(vim.api.nvim_win_get_width(w), 10) end
+    end
+  end,
+})
+
 local function run_and_show()
   require("overseer").run_task({}, function(task)
     if task then require("overseer").open({ enter = false }) end
@@ -26,7 +86,7 @@ return {
   {
     "stevearc/overseer.nvim",
     opts = {
-      task_list = { direction = "bottom", max_height = 15, min_height = 10 },
+      task_list = { direction = "bottom", max_height = 15, min_height = 10, render = render_task },
       component_aliases = {
         -- overseer's defaults + "unique": running a task again replaces its old
         -- entry in the list (a still-running old one is stopped first) instead of
