@@ -1,5 +1,5 @@
 -- Copy file paths + right-click menus
---   Right-click in a file or in the explorer -> "Copy Path", "Copy Relative Path", …
+--   Right-click in a file or in the explorer -> "Copy Path", "Copy Relative Path", "Rename File…", …
 --   Right-click on a tab                     -> menu for that file (copy paths, reveal, close…)
 --   Keys: Space f y  copy relative path   Space f Y  copy full path
 local M = {}
@@ -73,6 +73,23 @@ function M.copy_path(kind, buf)
   end
 end
 
+--- Rename the file (or folder) under the cursor / mouse: in the explorer the clicked item,
+--- elsewhere the current file. Open buffers follow the new name (and the language server is
+--- told, so imports can be updated).
+function M.rename(buf)
+  buf = buf or vim.api.nvim_get_current_buf()
+  if vim.bo[buf].filetype == "snacks_picker_list" then
+    for _, p in ipairs(Snacks.picker.get({ source = "explorer" })) do
+      local item = p:current()
+      if item and item.file then return p:action("explorer_rename") end
+    end
+    return vim.notify("No file here", vim.log.levels.WARN)
+  end
+  local file = target_file(buf)
+  if not file or not vim.uv.fs_stat(file) then return vim.notify("No file here", vim.log.levels.WARN) end
+  Snacks.rename.rename_file({ from = file })
+end
+
 local function append_line(file, line)
   local existing = vim.uv.fs_stat(file) and vim.fn.readfile(file) or {}
   for _, l in ipairs(existing) do
@@ -136,6 +153,7 @@ function M.tab_menu(bufnr)
     { "Copy full path", function() M.copy_path("full", bufnr) end },
     { "Copy file name", function() M.copy_path("name", bufnr) end },
     { "Copy Windows path", function() M.copy_path("windows", bufnr) end },
+    { "Rename file", function() M.rename(bufnr) end },
     { "Reveal in explorer", function()
         vim.api.nvim_set_current_buf(bufnr)
         Snacks.explorer.reveal({ file = vim.api.nvim_buf_get_name(bufnr) })
@@ -168,6 +186,7 @@ local function popup_menu()
     anoremenu PopUp.Copy\ Path <Cmd>lua FileMenu.copy_path("full")<CR>
     anoremenu PopUp.Copy\ File\ Name <Cmd>lua FileMenu.copy_path("name")<CR>
     anoremenu PopUp.Copy\ Windows\ Path <Cmd>lua FileMenu.copy_path("windows")<CR>
+    anoremenu PopUp.Rename\ File\.\.\. <Cmd>lua FileMenu.rename()<CR>
     anoremenu PopUp.Add\ to\ \.gitignore <Cmd>lua FileMenu.gitignore()<CR>
     anoremenu PopUp.-defs- <Nop>
     anoremenu PopUp.Find\ References <Cmd>lua Snacks.picker.lsp_references()<CR>

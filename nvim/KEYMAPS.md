@@ -24,6 +24,7 @@
 | see every shortcut, by category | `Space h`, `Tab` to switch tabs, `/` to search | [Using this doc](#using-this-doc) |
 | open a file by name | `Ctrl+P` or `Space Space` | [Find and search](#find-and-search) |
 | show / hide the file tree | `Ctrl+E` or `Space e` | [File explorer](#file-explorer) |
+| rename a file or folder | right-click it in the file tree (or in the file) → *Rename File…*, or `r` in the tree | [Copy paths and right-click](#copy-paths-and-right-click) |
 | find text in this file | `Ctrl+F` | [VS Code shortcuts](#vs-code-shortcuts) |
 | find text in all files | `Ctrl+Shift+F` or `Space /` | [Find and search](#find-and-search) |
 | search only `*.cpp` / skip tests / match case / whole word / regex | `Ctrl+Shift+F` or `Space /`, then `Alt+F` / `Alt+E` / `Alt+C` / `Alt+W` / `Alt+R` | [Search options](#search-options) |
@@ -298,7 +299,7 @@ Your choices stay for the next search until Neovim quits. Advanced: type `text -
 | `Ctrl+E`, `Space e` | Toggle explorer ⭐ |
 | `Space E` | Explorer at the current working directory |
 | Rest the mouse on a file / folder | Tooltip with its full name and path ⭐ |
-| Right-click a file | Copy paths, **Add to .gitignore**, … (see below) ⭐ |
+| Right-click a file | Copy paths, **Rename File…**, **Add to .gitignore**, … (see below) ⭐ |
 | Click **Source Control** in the tab bar above the files | Switch the sidebar to your git changes ([Source Control sidebar](#source-control-sidebar)); click **Explorer** to come back ⭐ |
 | `H` / `I` inside the explorer | Hide / show dot files (`.vscode`, `.zed`, `.sdsingh` …) / git-ignored files (`.envrc`, `build/`, shown dimmed). Both are shown by default, like VS Code ⭐ |
 
@@ -311,13 +312,15 @@ Your choices stay for the next search until Neovim quits. Advanced: type `text -
 | Where | How | Gives |
 |---|---|---|
 | anywhere | `Space f y` / `Space f Y` | relative path (from the project root) / full path ⭐ |
-| file or explorer | **right-click** → Copy Relative Path / Copy Path / Copy File Name / Copy Windows Path / **Add to .gitignore** | the file under the mouse ⭐ |
+| file or explorer | **right-click** → Copy Relative Path / Copy Path / Copy File Name / Copy Windows Path / **Rename File…** / **Add to .gitignore** | the file under the mouse ⭐ |
 | diff view / file history | **right-click** (or `Space f y` / `Space f Y`) in the file list or either diff pane | the real file: the row under the mouse in the list, else the file being compared (not the `diffview://` name) ⭐ |
-| tab bar | **right-click a tab** → menu: copy paths, reveal in explorer, file history, pin, close, close others | that tab's file ⭐ |
+| tab bar | **right-click a tab** → menu: copy paths, rename file, reveal in explorer, file history, pin, close, close others | that tab's file ⭐ |
 | tab bar | **middle-click** a tab | close it ⭐ |
 
 Paths go to the Windows clipboard, so you can paste them anywhere. The *Windows path* looks like `\\wsl.localhost\Ubuntu-24.04\home\…`, which you can paste into Explorer.
 Right-click on a tab used to close the file; it now opens the menu.
+
+**Rename File…** asks for the new name (in the explorer: of the file or folder you right-clicked; in an editor: of that file). Open buffers switch to the new name, and the language server is told, so it can update `#include`s / imports where it supports that. In the explorer, `r` does the same from the keyboard.
 
 ---
 
