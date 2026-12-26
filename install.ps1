@@ -37,6 +37,11 @@ foreach ($l in $links) {
   New-Item -ItemType Junction -Path $l.Dst -Target $l.Src | Out-Null
   if ($?) { Ok "$($l.Dst) -> $($l.Src)" } else { Warn "could not link $($l.Dst)" }
 }
+# This repo's own git hooks: before a push, gitleaks checks the commits for secrets
+if (Have git) {
+  git -C $Repo config core.hooksPath .githooks
+  if ($LASTEXITCODE -eq 0) { Ok "git hooks: secret scan before every push (.githooks/pre-push)" }
+}
 if ($ConfigOnly) { exit 0 }
 
 # ---- tools: winget ------------------------------------------------------------------------
@@ -48,7 +53,7 @@ if (-not (Have winget)) {
     'Neovim.Neovim', 'Git.Git', 'BurntSushi.ripgrep.MSVC', 'sharkdp.fd', 'junegunn.fzf',
     'JesseDuffield.lazygit', 'OpenJS.NodeJS.LTS', 'Kitware.CMake', 'LLVM.LLVM', 'sharkdp.bat',
     'dandavison.delta', 'ajeetdsouza.zoxide', 'eza-community.eza', 'Python.Python.3.12',
-    'DEVCOM.JetBrainsMonoNerdFont'
+    'DEVCOM.JetBrainsMonoNerdFont', 'Gitleaks.Gitleaks'
   )
   foreach ($id in $packages) {
     winget list --id $id -e --accept-source-agreements *> $null

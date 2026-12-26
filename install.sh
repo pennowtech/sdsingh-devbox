@@ -47,7 +47,13 @@ for pair in "${LINKS[@]}"; do
   fi
   ln -s "$src" "$dst" && printf '    \033[32m✔\033[0m ~/%s -> %s\n' "${pair#*:}" "${pair%%:*}"
 done
-chmod +x "$REPO"/bin/*
+chmod +x "$REPO"/bin/* "$REPO"/.githooks/*
+
+# This repo's own git hooks: before a push, gitleaks checks the commits for secrets
+if git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1; then
+  git -C "$REPO" config core.hooksPath .githooks &&
+    printf '    \033[32m✔\033[0m git hooks: secret scan before every push (.githooks/pre-push)\n'
+fi
 
 [ "${1:-}" = "--link-only" ] && exit 0
 exec bash "$REPO/nvim/setup/install.sh" "$@"

@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Runs before every `git push` from this repo: scans the commits being pushed for secrets
+# (tokens, API keys, private keys, passwords) with gitleaks, and stops the push if it finds one.
+# This repo is public: anything pushed can be copied before it's removed again.
+# Turned on by install.sh / install.ps1 (git config core.hooksPath .githooks).
+# A false positive: add its fingerprint (shown in the report) to .gitleaksignore.
+# Skip the check once, on purpose: git push --no-verify
+set -u
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-push: gitleaks is not installed, so the push was stopped (this repo is public)." >&2
+  echo "  Install it: sudo apt install gitleaks | brew install gitleaks | winget install Gitleaks.Gitleaks" >&2
+  echo "  (or run install.sh again). To push anyway: git push --no-verify" >&2
+  exit 1
+fi
+
+zero=0000000000000000000000000000000000000000
+status=0
+# git gives one line per branch being pushed: <local ref> <local sha> <remote ref> <remote sha>
+while read -r _ local_sha _ remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # deleting a branch: nothing to scan
+  if [ "$remote_sha" = "$zero" ]; then
+    range="$local_sha --not --remotes" # a new branch: the commits no remote has yet
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  # `detect` works in old (apt 8.16) and new gitleaks; --redact keeps found secrets out of the output
+  gitleaks detect --source . --log-opts="$range" --redact --no-banner || status=1
+done
+
+if [ "$status" != 0 ]; then
+  echo "pre-push: gitleaks found a possible secret (report above), so nothing was pushed." >&2
+  echo "  Remove it from the commits (and change the secret if it was real), or, if it is not" >&2
+  echo "  a secret, add its fingerprint to .gitleaksignore." >&2
+fi
+exit "$status"

@@ -17,6 +17,10 @@ files=(
   .local/bin/tmux-switch                       # tmux pop-up switcher (Prefix s)
   .local/bin/tmux-weather                      # tmux weather
   .local/bin/delta-lazygit                     # lazygit diffs coloured like the theme
+  .local/bin/clipboard-copy                    # copy to the system clipboard (tmux, Neovim)
+  .local/bin/nvim-top                          # CPU / memory of every running Neovim
+  .local/bin/vscode-top                        # CPU / memory / GPU of every VS Code window
+  .local/bin/tmux-restore-session              # `t` brings back a closed tmux session
   .local/share/nvim/colorscheme                # last picked theme
   .config/sdsingh/settings.json                # your setup-panel choices (Space P); no secrets
 )

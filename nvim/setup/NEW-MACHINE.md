@@ -49,6 +49,9 @@ If the new machine already has its own `~/.config/nvim` or `~/.tmux.conf`, back 
 | `~/.local/bin/tmux-theme` | tmux theme picker (`Ctrl+B T`) |
 | `~/.local/bin/tmux-switch` | tmux pop-up switcher (`Ctrl+B s`) |
 | `~/.local/bin/tmux-weather` | Weather in the tmux status bar |
+| `~/.local/bin/delta-lazygit`, `clipboard-copy` | lazygit diffs in the theme's colours; copy to the system clipboard |
+| `~/.local/bin/nvim-top`, `vscode-top` | CPU / memory (and GPU for VS Code) of every running Neovim / VS Code window |
+| `~/.local/bin/tmux-restore-session` | Lets `t` bring back a closed tmux session from its saved snapshot |
 | `~/.local/share/nvim/colorscheme` | The theme you last picked |
 | `~/.zshrc`, `~/.p10k.zsh` | Shell config (oh-my-zsh, powerlevel10k prompt, zoxide, fzf, eza, the `t` command); no secrets: those live in `~/.zshrc.local` |
 | `~/.config/sdsingh/settings.json` | Your setup-panel choices (`Space P`): Copilot host, default chat, C/C++ compilers, … No secrets |

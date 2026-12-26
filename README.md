@@ -52,6 +52,10 @@ What it does:
 
 Only want the configs? Run `bash install.sh --config-only` (no downloads) or `--link-only`.
 
+**Updating:** `git pull` in `~/sdsingh-devbox`, then run `bash install.sh --config-only` again (Windows: `install.ps1 -ConfigOnly`). Changes to the configs arrive with the pull, but a new command in `bin/` (such as `nvim-top`) is only linked into `~/.local/bin` by the installer. It's safe to run again; nothing is downloaded with `--config-only`.
+
+**Pushing your own copy:** the installer turns on a git hook in this repo (`.githooks/pre-push`) that scans the commits for secrets (tokens, API keys, private keys) with [gitleaks](https://github.com/gitleaks/gitleaks) before every `git push`, and stops the push if it finds one. The full install also installs gitleaks; on an existing setup add it once with `sudo apt install gitleaks`, `brew install gitleaks` or `winget install Gitleaks.Gitleaks`. A false positive goes in `.gitleaksignore`; `git push --no-verify` skips the check once.
+
 Windows Terminal settings (font, keys that must reach Neovim) and the full walkthrough are in [NEW-MACHINE.md](nvim/setup/NEW-MACHINE.md).
 
 ## First steps
@@ -103,6 +107,7 @@ lazygit/            -> ~/.config/lazygit/config.yml
 markdownlint/       -> ~/.config/markdownlint/
 bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs, clipboard, nvim-top, vscode-top, tmux-restore-session)
 docs/screenshots/   the images above
+.githooks/pre-push  secret scan (gitleaks) before every git push from this repo
 ```
 
 ## Credits

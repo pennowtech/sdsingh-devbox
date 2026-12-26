@@ -41,17 +41,20 @@ if [ $CONFIG_ONLY = 0 ] && [ "$OS" = Darwin ]; then
   if ! have brew; then
     warn "Homebrew is missing: install it from https://brew.sh, then run this again"
   else
-    brew install git wget ripgrep fd fzf tmux neovim lazygit node cmake llvm bat zsh git-delta zoxide eza tree python \
+    brew install git wget ripgrep fd fzf tmux neovim lazygit node cmake llvm bat zsh git-delta zoxide eza tree python gitleaks \
       >/dev/null && ok "brew packages (nvim $(nvim --version | head -1 | cut -d' ' -f2))" || warn "brew install failed"
   fi
 elif [ $CONFIG_ONLY = 0 ]; then
   step "System packages (apt; asks for your password)"
   if ! have apt-get; then
-    warn "no apt: install with your package manager: git curl ripgrep fd fzf tmux xclip cmake clangd bat zsh git-delta zoxide eza tree python3"
+    warn "no apt: install with your package manager: git curl ripgrep fd fzf tmux xclip cmake clangd bat zsh git-delta zoxide eza tree python3 gitleaks"
   else
     sudo apt-get update -qq && sudo apt-get install -y -qq \
       git curl wget unzip tar build-essential ripgrep fd-find fzf tmux xclip python3 \
       cmake clangd bat zsh git-delta zoxide eza tree python3-venv >/dev/null && ok "apt packages" || warn "apt install failed"
+    # secret scanner for the pre-push hook; separate, so a release without it doesn't fail the rest
+    have gitleaks || { sudo apt-get install -y -qq gitleaks >/dev/null && ok "gitleaks" ||
+      warn "gitleaks not in apt: get it from https://github.com/gitleaks/gitleaks/releases (needed to push this repo)"; }
     have fd || ln -sf "$(command -v fdfind)" "$HOME/.local/bin/fd"
     have bat || ln -sf "$(command -v batcat)" "$HOME/.local/bin/bat"
   fi
@@ -91,10 +94,12 @@ if [ $CONFIG_ONLY = 0 ]; then
 fi
 
 step "Config files"
-for f in .tmux.conf .config/tmux/theme-setup.conf .local/bin/tmux-theme .config/lazygit/config.yml .config/markdownlint/.markdownlint-cli2.yaml .local/bin/tmux-switch .local/bin/tmux-weather .local/bin/delta-lazygit .local/bin/clipboard-copy; do
+# commands this repo puts in ~/.local/bin (linked by install.sh, or unpacked from the bundle)
+BIN_TOOLS="tmux-theme tmux-switch tmux-weather delta-lazygit clipboard-copy nvim-top vscode-top tmux-restore-session"
+for f in .tmux.conf .config/tmux/theme-setup.conf .config/lazygit/config.yml .config/markdownlint/.markdownlint-cli2.yaml $(printf '.local/bin/%s ' $BIN_TOOLS); do
   [ -e "$HOME/$f" ] && ok "$f" || warn "$f missing (run install.sh from the repo, or unpack the bundle into ~ first)"
 done
-chmod +x "$HOME/.local/bin/tmux-switch" "$HOME/.local/bin/tmux-weather" "$HOME/.local/bin/tmux-theme" "$HOME/.local/bin/delta-lazygit" "$HOME/.local/bin/clipboard-copy" 2>/dev/null
+for t in $BIN_TOOLS; do chmod +x "$HOME/.local/bin/$t" 2>/dev/null; done
 
 step "Shell: zsh, oh-my-zsh, powerlevel10k"
 if grep -q "sdsingh-devbox zsh config" "$HOME/.zshrc" 2>/dev/null; then ok "~/.zshrc is the devbox one"
