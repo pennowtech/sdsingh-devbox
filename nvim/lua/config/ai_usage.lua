@@ -1,4 +1,4 @@
--- Space i q: AI usage popup, like VS Code's Copilot status menu. Asks the Copilot language
+-- Space a q: AI usage popup, like VS Code's Copilot status menu. Asks the Copilot language
 -- server (already signed in) for the quota: premium requests, chat, completions, reset date.
 -- Claude's usage lives in Claude itself: `\usage` in a Claude chat, `/usage` in Space C c.
 local M = {}
@@ -51,7 +51,7 @@ local function render(q)
           warn = { r[1] .. " used up.", s.overagePermitted and "Extra requests are billed."
             or (token_based and "Copilot chat stops until the reset: every model is premium."
               or "Premium models may be refused or replaced by a standard one until the reset."),
-            token_based and not s.overagePermitted and "Meanwhile use Claude Code (Space i 2) or Codex (Space i 3)." or nil }
+            token_based and not s.overagePermitted and "Meanwhile use Claude Code (Space a 2) or Codex (Space a 3)." or nil }
         end
       end
       add("  " .. string.rep(" ", 17) .. " " .. r[3], "Comment")
@@ -65,7 +65,7 @@ local function render(q)
     for i = 2, #warn do add("    " .. warn[i], "DiagnosticWarn") end
   end
   add("")
-  add("  Claude Code: type \\usage in a Claude chat (Space i 2), or /usage in Space C c", "Comment")
+  add("  Claude Code: type \\usage in a Claude chat (Space a 2), or /usage in Space C c", "Comment")
   add("  r refresh · q close", "Comment")
   return lines, hls
 end
@@ -98,8 +98,8 @@ end
 function M.open()
   local client = copilot_client()
   if not client then
-    return show({ "  Copilot isn't running in this Neovim.", "  Open a file first (it starts with the first file), then Space i q.", "",
-      "  Claude Code: type \\usage in a Claude chat (Space i 2), or /usage in Space C c", "  q close" },
+    return show({ "  Copilot isn't running in this Neovim.", "  Switch it on with Space a c (it is off until you do), then Space a q.", "",
+      "  Claude Code: type \\usage in a Claude chat (Space a 2), or /usage in Space C c", "  q close" },
       { { 0, "DiagnosticWarn" }, { 3, "Comment" }, { 4, "Comment" } })
   end
   client:request("checkQuota", vim.empty_dict(), function(err, result)

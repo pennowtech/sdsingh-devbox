@@ -279,7 +279,7 @@ local function ai_items()
       label = "Default chat",
       status = "info",
       value = chat_names[settings.get("chat.default")] or settings.get("chat.default"),
-      hint = "Which AI the chat sidebar (Space i c) starts with; Space i 1/2/3/4 pick one directly.",
+      hint = "Which AI the chat sidebar (Space a o) starts with; Space a 1/2/3/4 pick one directly.",
       action_label = "change",
       action = function()
         choose("chat.default", {

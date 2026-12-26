@@ -86,16 +86,17 @@
 | open a build error's file | double-click / `Ctrl+click` the `file:line` in the task output or a terminal | [Tasks](#tasks) |
 | scroll a long list fast | drag the scrollbar on its right edge | [Tasks](#tasks) |
 | **AI** | | |
+| switch Copilot suggestions on / off (off at start: saves ~300 MB) | `Space a c` | [Copilot completions](#copilot-completions) |
 | accept a Copilot suggestion | `Tab` | [Copilot completions](#copilot-completions) |
-| chat with Copilot in a sidebar | `Space i 1` | [Chat walkthrough](#chat-walkthrough) |
-| chat with Claude Code / Codex | `Space i 2` / `Space i 3` | [Chat walkthrough](#chat-walkthrough) |
-| chat with my own / local models (Ollama, Magnitude, …) | `Space i 4` (OpenCode) | [Local models in the chat](#local-models-in-the-chat-opencode) |
+| chat with Copilot in a sidebar | `Space a 1` | [Chat walkthrough](#chat-walkthrough) |
+| chat with Claude Code / Codex | `Space a 2` / `Space a 3` | [Chat walkthrough](#chat-walkthrough) |
+| chat with my own / local models (Ollama, Magnitude, …) | `Space a 4` (OpenCode) | [Local models in the chat](#local-models-in-the-chat-opencode) |
 | accept / reject an AI edit (chat) | `g 2` / `g 3` (`g v` to view diff) | [Chat walkthrough](#chat-walkthrough) |
 | change the AI model in an open chat | `g a` in the chat (normal mode) → the same agent → the model | [Chat sidebar keys](#chat-sidebar-keys) |
-| see how much Copilot I have left (premium requests, reset date) | `Space i q` | [Chat sidebar keys](#chat-sidebar-keys) |
-| see my Claude usage | `\usage` in a Claude chat (`Space i 2`), or `/usage` in `Space C c` | [Chat sidebar keys](#chat-sidebar-keys) |
-| hide / close the chat | `Space i c` / `Ctrl+C` in chat | [Chat walkthrough](#chat-walkthrough) |
-| get back an earlier chat (after restarting Neovim) | `Space i r` (chat) · `Space C r` (Claude Code panel) · `Space a r` (CLI panel) | [Getting old chats back](#getting-old-chats-back) |
+| see how much Copilot I have left (premium requests, reset date) | `Space a q` | [Chat sidebar keys](#chat-sidebar-keys) |
+| see my Claude usage | `\usage` in a Claude chat (`Space a 2`), or `/usage` in `Space C c` | [Chat sidebar keys](#chat-sidebar-keys) |
+| hide / close the chat | `Space a o` / `Ctrl+C` in chat | [Chat walkthrough](#chat-walkthrough) |
+| get back an earlier chat (after restarting Neovim) | `Space a h` (chat) · `Space C r` (Claude Code panel) · `Space a r` (CLI panel) | [Getting old chats back](#getting-old-chats-back) |
 | use Claude Code with real diffs | `Space C c` | [Claude Code panel](#claude-code-panel) |
 | run Codex / Copilot CLI in a panel | `Space a x` / `Space a g` | [CLI agents panel](#cli-agents-panel) |
 | **Markdown** | | |
@@ -740,9 +741,9 @@ For any C++ project, clangd needs:
 ```text
 ┌────────────┬──────────────────────────────┬────────────────────────────┐
 │ Explorer   │  Editor                      │  AI panel (right)          │
-│ Ctrl+E     │  Copilot suggestions (Tab)   │  Space i …  chat sidebar   │
+│ Ctrl+E     │  Copilot suggestions (Tab)   │  Space a …  chats + CLIs   │
 │ Outline    │                              │  Space C …  Claude Code    │
-│ Space c s  │                              │  Space a …  CLI agents     │
+│ Space c s  │                              │                            │
 ├────────────┴──────────────────────────────┴────────────────────────────┤
 │  Tasks Space o w  ·  Terminal Ctrl+/  ·  lazygit Space g g             │
 └────────────────────────────────────────────────────────────────────────┘
@@ -750,14 +751,19 @@ For any C++ project, clangd needs:
 
 **Which one to use?**
 
-- **Chat sidebar (`Space i`):** ask questions and let Copilot, Claude Code or Codex edit, approving each change in the chat. Start here.
+- **Chat sidebar (`Space a 1`–`4`, `Space a o`):** ask questions and let Copilot, Claude Code or Codex edit, approving each change in the chat. Start here.
 - **Claude Code panel (`Space C`):** the full Claude Code CLI; its edits open as side-by-side diffs.
-- **CLI agents panel (`Space a`):** the plain Codex / Copilot CLI in a split.
+- **CLI agents panel (`Space a a`, `Space a x`, `Space a g`):** the plain Codex / Copilot CLI in a split.
+
+`Space a` shows all of them in one popup, in sections: *Chat sidebar*, *CLI agents panel*, *Copilot*.
 
 ### Copilot completions
 
+Copilot is **off when Neovim starts**: its server takes ~300 MB in every Neovim. Switch it on when you want suggestions; switching it off stops it again. To have it on from the start, set `"copilot": { "autostart": true }` in `~/.config/sdsingh/settings.json`.
+
 | Key | Does |
 |---|---|
+| `Space a c` | Copilot on / off (grey suggestions and next edits) |
 | `Tab` | Accept the grey suggestion, or jump to / apply a suggested next edit |
 | `Alt+]` / `Alt+[` | Next / previous suggestion |
 | `Space u N` | Turn next-edit suggestions on / off |
@@ -766,8 +772,8 @@ For any C++ project, clangd needs:
 ### Chat walkthrough
 
 1. **Save your files** (`Ctrl+S`). The agent reads files from disk.
-2. **Open a chat:** `Space i 1` = Copilot, `Space i 2` = Claude Code, `Space i 3` = Codex, `Space i 4` = OpenCode with your own / local models. The first start takes a few seconds.
-3. **Add context (optional):** select code and press `Space i A`, or type `#{buffer}` (this file) or `#{diagnostics}` in your message.
+2. **Open a chat:** `Space a 1` = Copilot, `Space a 2` = Claude Code, `Space a 3` = Codex, `Space a 4` = OpenCode with your own / local models. The first start takes a few seconds.
+3. **Add context (optional):** select code and press `Space a A`, or type `#{buffer}` (this file) or `#{diagnostics}` in your message.
 4. **Ask:** type in the chat, then `Ctrl+S` to send (or `Esc`, then `Enter`). `q` stops the answer.
 5. **Ask for a change**, e.g. "add null checks to the constructor in #{buffer}".
 6. **Approve or reject.** Before writing a file, the agent asks in the chat:
@@ -782,8 +788,8 @@ For any C++ project, clangd needs:
 
    Accepted changes are written to the file. To undo one: `u` in that file, or `Space g h r` on the change.
    To stop being asked: `g t y` in the chat → **Auto** (reads, edits and safe commands allowed, the rest still asked) or **YOLO** (everything allowed), for that chat. For **every new chat**: `Space P` → *Chat approvals* ⭐ (also switches chats already open).
-7. **Hide or close:** `Space i c` hides the chat and keeps the conversation (same key reopens it). `Ctrl+C` in the chat closes it, but the agent keeps the conversation, so you can get it back later.
-8. **Get an old chat back** (also after quitting Neovim): `Space i r`, pick the agent, then pick the chat. See [Getting old chats back](#getting-old-chats-back).
+7. **Hide or close:** `Space a o` hides the chat and keeps the conversation (same key reopens it). `Ctrl+C` in the chat closes it, but the agent keeps the conversation, so you can get it back later.
+8. **Get an old chat back** (also after quitting Neovim): `Space a h`, pick the agent, then pick the chat. See [Getting old chats back](#getting-old-chats-back).
 
 **Before first use:**
 
@@ -797,7 +803,7 @@ Quitting Neovim closes the panels, but the conversations are not lost. Each agen
 
 | You used | Get it back with | Then |
 |---|---|---|
-| Chat sidebar (`Space i 1/2/3`) | `Space i r` | pick Copilot / Claude Code / Codex, then pick the chat (newest first, e.g. "(3h) build is failing"). The whole conversation is shown again and you can keep going. |
+| Chat sidebar (`Space a 1/2/3`) | `Space a h` | pick Copilot / Claude Code / Codex, then pick the chat (newest first, e.g. "(3h) build is failing"). The whole conversation is shown again and you can keep going. |
 | Chat sidebar, already open | type `/resume` and send it | same list. Only works in a chat where you haven't sent anything yet. |
 | Claude Code panel (`Space C c`) | `Space C r` (choose) / `Space C C` (most recent) | |
 | CLI panel (`Space a x/g/k`) | `Space a r` | pick claude / copilot / codex; the tool shows its own list of past sessions. |
@@ -808,15 +814,15 @@ If the list says *No previous sessions found*, Neovim was started in a different
 
 | Key | Does |
 |---|---|
-| `Space i c` | Show / hide the chat (hiding keeps the session running) |
-| `Space i 1` / `Space i 2` / `Space i 3` / `Space i 4` | New chat: Copilot / Claude Code / Codex / OpenCode (local models) |
-| `Space i r` | Resume an earlier chat (pick agent, then chat) |
-| `Space i A` (visual) | Add selection to the chat |
-| `Space i a` | Ready-made actions (explain, fix, tests…) |
-| `Space i q` | **AI usage**, like VS Code's Copilot menu: premium requests used / left, chat and completions, plan, reset date, and a warning when premium requests run out. `r` refreshes. On plans with token-based billing *every* Copilot chat model counts as premium, `auto` included: when they're used up, Copilot chat stops until the reset, so use Claude Code (`Space i 2`) or Codex (`Space i 3`) meanwhile; completions keep working ⭐ |
+| `Space a o` | Show / hide the chat (hiding keeps the session running) |
+| `Space a 1` / `Space a 2` / `Space a 3` / `Space a 4` | New chat: Copilot / Claude Code / Codex / OpenCode (local models) |
+| `Space a h` | Resume an earlier chat (pick agent, then chat) |
+| `Space a A` (visual) | Add selection to the chat |
+| `Space a m` | Ready-made actions (explain, fix, tests…) |
+| `Space a q` | **AI usage**, like VS Code's Copilot menu: premium requests used / left, chat and completions, plan, reset date, and a warning when premium requests run out. `r` refreshes. On plans with token-based billing *every* Copilot chat model counts as premium, `auto` included: when they're used up, Copilot chat stops until the reset, so use Claude Code (`Space a 2`) or Codex (`Space a 3`) meanwhile; completions keep working ⭐ |
 | `Ctrl+S`, or `Enter` in normal mode | Send |
 | `q` | Stop the answer (the chat stays open, so you can type again) |
-| `Ctrl+C` | Close the chat **and end its Claude / Copilot / Codex session** (also from insert mode). Get it back later with `Space i r` |
+| `Ctrl+C` | Close the chat **and end its Claude / Copilot / Codex session** (also from insert mode). Get it back later with `Space a h` |
 | `g a` | Switch backend / model. To change only the model and keep the chat going, pick the same agent (e.g. *copilot_acp*), then the model ⭐ |
 | `g x` | Clear the chat |
 | `g r` | Regenerate the last answer |
@@ -827,9 +833,11 @@ If the list says *No previous sessions found*, Neovim was started in a different
 
 Copilot in the chat runs through the Copilot CLI, because CodeCompanion's built-in Copilot connection only works with github.com.
 
+A chat that stays hidden (`Ctrl+;` / `Space a o`) and idle for 15 minutes stops its agent (Copilot CLI, Claude, Codex: 200-450 MB each). The chat stays as it is: your next message starts the agent again in the same session, so it remembers the conversation. Change the time with `vim.g.chat_agent_idle_minutes`.
+
 ### Local models in the chat (OpenCode)
 
-`Space i 4` opens a chat with [OpenCode](https://opencode.ai), an agent like Claude Code that works with **any** model: local ones from Ollama or Magnitude, or any OpenAI-compatible server. It edits files, runs commands and asks for approval exactly like the other chats; `g a` → *opencode* → the model switches models, and `Space i r` resumes its chats. Make it the default with `Space P` → Default chat.
+`Space a 4` opens a chat with [OpenCode](https://opencode.ai), an agent like Claude Code that works with **any** model: local ones from Ollama or Magnitude, or any OpenAI-compatible server. It edits files, runs commands and asks for approval exactly like the other chats; `g a` → *opencode* → the model switches models, and `Space a h` resumes its chats. Make it the default with `Space P` → Default chat.
 
 The models come from `~/.config/opencode/opencode.json` (yours, not part of this repo). In WSL, servers running on Windows are at `{env:WINDOWS_HOST}`, which the shell and Neovim fill in with Windows' address (it can change after a reboot):
 
@@ -1013,6 +1021,8 @@ tmux keeps your terminals, Neovim and long-running tools alive after Windows Ter
 
 **After a reboot:** sessions are saved every 10 minutes and restored automatically when tmux starts again: windows, panes, folders, and Neovim reopened with its files. Tasks such as QEMU are not restarted. Save now with `Ctrl+B Ctrl+S`, restore with `Ctrl+B Ctrl+R`.
 
+**A closed session:** `t` / `t name` for a session that isn't running brings it back from the newest snapshot that still has it (windows, panes, folders, Neovim), even when tmux kept running with other sessions. That's needed because the automatic restore only happens when tmux starts, and the next save (within 10 min) no longer contains a closed session. Without a snapshot it starts a new, empty session.
+
 **Status bar:** session name on the left (turns red while the prefix is pressed), windows in the middle, CPU, RAM, weather (updated every 15 min) and time on the right. Set the weather city with `Space P` → *Weather (tmux)* in Neovim; without one it's left out.
 
 **Themes:** catppuccin (mocha, macchiato, frappe, latte), tokyonight night/day, rose-pine and rose-pine-dawn, kanagawa wave/lotus, monokai-pro and monokai-pro-light, github dark/light, onedark, nord, gruvbox, material and vscode. The choice is remembered. With *Follow Neovim's theme* on, picking a theme in Neovim (`Space u C`) also switches tmux to the closest match; Neovim themes with no tmux version get catppuccin mocha (dark) or latte (light).
@@ -1040,7 +1050,7 @@ tmux keeps your terminals, Neovim and long-running tools alive after Windows Ter
 | Line numbers still relative | That Neovim was started before the change. Restart it, or run `:set nornu`. |
 | `F12` acts like End | The laptop keyboard sends End. Use `Fn+F12` or turn on Fn-Lock (often `Fn+Esc`). To see what arrives, in insert mode press `Ctrl+V` then the key: `<F12>` is correct. `g d` / `g r` always work. |
 | `Ctrl+Shift+F/H/B/P` don't work | Restart Windows Terminal once. They rely on four `sendInput` actions in its `settings.json` (backup: `settings.json.bak-20261207`). |
-| `Ctrl+;`, `Ctrl+,`, `Ctrl+.` do nothing | The terminal doesn't send them. Use `Space i c`, `Space C f`, `Space a a`. |
+| `Ctrl+;`, `Ctrl+,`, `Ctrl+.` do nothing | The terminal doesn't send them. Use `Space a o`, `Space C f`, `Space a a`. |
 | C++ shows "unknown type" / "no template named vector" / "'boost/…' file not found" | See [C and C++](#c-and-c): no build database found. Build once, then `:LspRestart`. |
 | Claude Code chat doesn't start | `CLAUDE_CODE_OAUTH_TOKEN` is missing. See [Chat walkthrough](#chat-walkthrough). |
 | Chat says **"Failed to create session"** | The ACP bridge is too old for your `~/.claude/settings.json` (e.g. `"defaultMode": "auto"`). Update it: `npm i -g @agentclientprotocol/claude-agent-acp` (the old `@zed-industries/…` package is no longer updated). Details: `:e ~/.local/state/nvim/codecompanion.log`. |
@@ -1069,7 +1079,7 @@ Everything lives in `~/.config/nvim` (backup of the original: `~/nvim-config-bac
 | `lua/config/zed.lua` | Loads `.zed/tasks.json` and `.zed/keymap*.json`, stops tasks when Neovim quits |
 | `lua/plugins/tasks.lua` | Task runner, status icons in the task list, task list width, task progress in the status line, `q` to close, scrollbars (nvim-scrollview) |
 | `lua/config/autocmds.lua` | Language servers only on real files (none on `diffview://` buffers) |
-| `lua/config/ai_usage.lua` | `Space i q` AI usage popup (asks the Copilot language server) |
+| `lua/config/ai_usage.lua` | `Space a q` AI usage popup (asks the Copilot language server) |
 | `lua/config/platform.lua` | Linux / macOS / Windows / WSL differences: which shell runs tasks, Windows clipboard and paths, Windows' address from WSL (`WINDOWS_HOST`) |
 | `lua/config/tab_panels.lua` | `Space Tab Tab` keeps the explorer / task panel / Source Control in the new tab |
 | `lua/config/worktrees.lua` | `Space g w` / `Space g W`: open a branch's worktree instead of failing |
@@ -1112,7 +1122,7 @@ zsh with oh-my-zsh and the powerlevel10k prompt ⭐. The config is `~/.zshrc` (s
 
 | Key | Does |
 |---|---|
-| `t` / `t name` | tmux session for the current folder / named session: opens it or re-attaches ⭐ |
+| `t` (or `t .`) / `t name` | tmux session for the current folder / named session: opens it, re-attaches, or brings a closed one back from its snapshot ⭐ |
 | `z part-of-name` | Jump to a folder you've visited (zoxide) ⭐ |
 | `Ctrl+R` | Search command history (fzf) ⭐ |
 | `Ctrl+T` / `Alt+C` | Pick a file to insert / a folder to `cd` into (fzf, with preview; `Ctrl+/` toggles it) ⭐ |
@@ -1137,7 +1147,7 @@ zsh with oh-my-zsh and the powerlevel10k prompt ⭐. The config is `~/.zshrc` (s
 | Copilot CLI / chat | Opens `copilot` in a terminal to `/login` once |
 | Claude Code | The chat sidebar needs `CLAUDE_CODE_OAUTH_TOKEN`: runs `claude setup-token`, then paste the token (hidden while typing); it's saved to `~/.zshrc.local` (readable only by you), never into the config |
 | Codex | Runs `codex login`; choose ChatGPT account or API key (`OPENAI_API_KEY`) |
-| Default chat | Which AI `Space i c` starts with |
+| Default chat | Which AI `Space a o` starts with |
 | Chat approvals | What chat agents may do without asking: *Ask* every time, *Auto* (reads, edits, safe commands) or *YOLO* (everything) ⭐ |
 | Theme | The theme picker with live preview |
 | C/C++ compilers | Compilers clangd may ask for their headers (`--query-driver`), e.g. an SDK's `~/.sdk*/**/*-g++` |

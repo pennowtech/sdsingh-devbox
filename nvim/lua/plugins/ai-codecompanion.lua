@@ -40,6 +40,55 @@ local function resume_chat()
   end)
 end
 
+-- A hidden chat keeps its agent (Copilot CLI, Claude, Codex: 200-450 MB each) running.
+-- After 15 minutes hidden and idle the agent is stopped; the chat stays as it is, and your next
+-- message starts the agent again and reloads the same session, so the conversation goes on.
+-- Agents that cannot reload a session are left running (stopping them would lose the conversation).
+local function idle_ms() return (vim.g.chat_agent_idle_minutes or 15) * 60 * 1000 end -- read when the chat hides
+local idle = {} ---@type table<integer, uv.uv_timer_t>
+
+local function cancel_idle(buf)
+  local t = idle[buf]
+  idle[buf] = nil
+  if t and not t:is_closing() then t:stop() t:close() end
+end
+
+local function stop_idle_agent(buf)
+  local ok, chat = pcall(function() return require("codecompanion").buf_get_chat(buf) end)
+  if not ok or not chat or chat.current_request or chat.ui:is_visible() then return end
+  local conn = chat.acp_connection
+  if not (conn and conn:is_ready() and conn.session_id and conn:can_load_session()) then return end
+  local session = conn.session_id
+  -- Not conn:disconnect(): that also closes the session, and some agents then delete it.
+  pcall(function() conn._state.handle:kill("sigterm") end)
+  chat.acp_connection = require("codecompanion.acp").new({ adapter = chat.adapter, chat = chat, session_id = session })
+end
+
+local group = vim.api.nvim_create_augroup("codecompanion_idle_agent", { clear = true })
+vim.api.nvim_create_autocmd("User", {
+  group = group,
+  pattern = "CodeCompanionChatHidden",
+  callback = function(ev)
+    local buf = ev.data and ev.data.bufnr
+    if not buf then return end
+    cancel_idle(buf)
+    local t = vim.uv.new_timer()
+    if not t then return end
+    idle[buf] = t
+    t:start(idle_ms(), 0, vim.schedule_wrap(function()
+      cancel_idle(buf)
+      stop_idle_agent(buf)
+    end))
+  end,
+})
+vim.api.nvim_create_autocmd("User", {
+  group = group,
+  pattern = { "CodeCompanionChatOpened", "CodeCompanionChatClosed", "CodeCompanionChatSubmitted" },
+  callback = function(ev)
+    if ev.data and ev.data.bufnr then cancel_idle(ev.data.bufnr) end
+  end,
+})
+
 return {
   {
     "olimorris/codecompanion.nvim",
@@ -86,15 +135,15 @@ return {
       },
     },
     keys = {
-      { "<leader>i", "", desc = "+chat sidebar", mode = { "n", "v" } },
-      { "<leader>ic", "<cmd>CodeCompanionChat Toggle<cr>", mode = { "n", "v" }, desc = "Toggle chat sidebar" },
-      { "<leader>i1", "<cmd>CodeCompanionChat adapter=copilot_acp<cr>", desc = "New chat: Copilot" },
-      { "<leader>i2", "<cmd>CodeCompanionChat adapter=claude_code<cr>", desc = "New chat: Claude Code" },
-      { "<leader>i3", "<cmd>CodeCompanionChat adapter=codex<cr>", desc = "New chat: Codex" },
-      { "<leader>i4", "<cmd>CodeCompanionChat adapter=opencode<cr>", desc = "New chat: OpenCode (local models)" },
-      { "<leader>ir", resume_chat, desc = "Resume a previous chat" },
-      { "<leader>ia", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "Actions palette" },
-      { "<leader>iA", "<cmd>CodeCompanionChat Add<cr>", mode = "v", desc = "Add selection to chat" },
+      -- Under Space a with the CLI panel and Copilot keys (sections: lua/plugins/ai-menu.lua)
+      { "<leader>ao", "<cmd>CodeCompanionChat Toggle<cr>", mode = { "n", "v" }, desc = "Show / hide chat sidebar" },
+      { "<leader>a1", "<cmd>CodeCompanionChat adapter=copilot_acp<cr>", desc = "New chat: Copilot" },
+      { "<leader>a2", "<cmd>CodeCompanionChat adapter=claude_code<cr>", desc = "New chat: Claude Code" },
+      { "<leader>a3", "<cmd>CodeCompanionChat adapter=codex<cr>", desc = "New chat: Codex" },
+      { "<leader>a4", "<cmd>CodeCompanionChat adapter=opencode<cr>", desc = "New chat: OpenCode (local models)" },
+      { "<leader>ah", resume_chat, desc = "Resume a previous chat (history)" },
+      { "<leader>am", "<cmd>CodeCompanionActions<cr>", mode = { "n", "v" }, desc = "Chat actions menu (explain, fix, tests…)" },
+      { "<leader>aA", "<cmd>CodeCompanionChat Add<cr>", mode = "v", desc = "Add selection to chat" },
       { "<C-;>", "<cmd>CodeCompanionChat Toggle<cr>", mode = { "n", "v", "i" }, desc = "Toggle chat sidebar" },
     },
   },

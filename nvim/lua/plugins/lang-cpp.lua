@@ -74,7 +74,11 @@ return {
             "--function-arg-placeholders",
             "--fallback-style=llvm",
             "--query-driver=" .. drivers,
-            "-j=6",
+            -- memory: keep precompiled headers on disk, not in RAM (often the biggest share),
+            -- and index the project at low priority with fewer threads
+            "--pch-storage=disk",
+            "--background-index-priority=low",
+            "-j=4",
           },
           before_init = function(params, config)
             local dir = compile_db_dir(config.root_dir)

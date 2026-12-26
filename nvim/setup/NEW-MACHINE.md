@@ -99,11 +99,11 @@ Run `exec zsh` first, so the new settings load.
 
 | Tool | Command | Used by |
 |---|---|---|
-| GitHub Copilot | `copilot`, then type `/login` | Copilot chat (`Space i 1`), Copilot CLI panel (`Space a g`) |
+| GitHub Copilot | `copilot`, then type `/login` | Copilot chat (`Space a 1`), Copilot CLI panel (`Space a g`) |
 | Copilot completions in Neovim | in Neovim: `:LspCopilotSignIn` | Ghost text, `Tab` to accept |
 | Claude Code | `claude` (log in on first start) | Claude Code panel (`Space C c`), CLI panel (`Space a k`) |
-| Claude in the chat sidebar | In Neovim: `Space P` → *Claude Code* (runs `claude setup-token`, saves the token to `~/.zshrc.local`), then `exec zsh` | `Space i 2` |
-| Codex | `codex login` | `Space i 3`, `Space a x` |
+| Claude in the chat sidebar | In Neovim: `Space P` → *Claude Code* (runs `claude setup-token`, saves the token to `~/.zshrc.local`), then `exec zsh` | `Space a 2` |
+| Codex | `codex login` | `Space a 3`, `Space a x` |
 
 **GitHub Enterprise:** set the host first in Neovim (`Space P` → *Copilot host*, e.g. `mycompany.ghe.com`), then `exec zsh`. The shell snippet sets `GH_HOST` from it, so the Copilot CLI logs in there instead of github.com. The settings panel (`Space P`) shows every login's state and can start each one.
 
@@ -122,7 +122,7 @@ Run `exec zsh` first, so the new settings load.
 |---|---|
 | `nvim` | Opens LazyVim in the saved theme. `:checkhealth` has no red errors. |
 | `Ctrl+Shift+F` in Neovim | Search-in-project opens (if not, see step 5.2) |
-| `Space i 1`, `Space i 2`, `Space i 3` | Chat sidebar opens with Copilot / Claude / Codex |
+| `Space a 1`, `Space a 2`, `Space a 3` | Chat sidebar opens with Copilot / Claude / Codex |
 | Open a `.cpp` file in your project | No "unknown type" errors once `compile_commands.json` exists (see the note below) |
 | `t` in a project folder | tmux starts, with session name, CPU, RAM, weather and time in the bar |
 | `Ctrl+B s` | Switcher pop-up |
@@ -130,7 +130,7 @@ Run `exec zsh` first, so the new settings load.
 
 **C/C++ projects:** if you cross-compile with an SDK, add its compilers in `Space P` → *C/C++ compilers* (e.g. `~/.sdk*/**/*-g++`). Install the SDK on the new machine too, and build once so `compile_commands.json` exists.
 
-**Old chats:** Copilot and Claude keep chat history on the machine where it happened. On the new machine `Space i r` only lists chats made there.
+**Old chats:** Copilot and Claude keep chat history on the machine where it happened. On the new machine `Space a h` only lists chats made there.
 
 ## 7. Your projects' local files
 

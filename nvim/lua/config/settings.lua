@@ -9,6 +9,9 @@ M.file = M.dir .. "/settings.json"
 M.DEFAULTS = {
   copilot = {
     host = "github.com", -- or your GitHub Enterprise host, e.g. "mycompany.ghe.com"
+    -- false: Copilot (inline suggestions, next edits) starts only when you switch it on with
+    -- Space a c, so it uses no memory (~300 MB per Neovim) when you don't use it
+    autostart = false,
   },
   chat = {
     default = "copilot_acp", -- chat sidebar backend: copilot_acp | claude_code | codex
