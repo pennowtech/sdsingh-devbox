@@ -12,7 +12,7 @@ if vim.env.TMUX then
     group = vim.api.nvim_create_augroup("tmux_theme_follow", { clear = true }),
     callback = function(ev)
       if vim.fn.filereadable(vim.fn.expand("~/.config/tmux/theme-follow-nvim")) == 0 then return end
-      if timer then timer:stop() end
+      if timer and not timer:is_closing() then timer:stop() timer:close() end -- a stopped defer_fn timer is not closed for you
       timer = vim.defer_fn(function()
         local name = vim.g.colorscheme_picked or ev.match
         vim.system({ vim.fn.expand("~/.local/bin/tmux-theme"), "nvim", name, vim.o.background })

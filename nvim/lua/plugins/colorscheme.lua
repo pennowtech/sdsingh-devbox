@@ -100,7 +100,7 @@ return {
           if ev.match ~= pending then return end -- inner/nested load
           vim.g.colorscheme_picked = pending
           -- debounce: the picker's live previews are followed by the final choice
-          if timer then timer:stop() end
+          if timer and not timer:is_closing() then timer:stop() timer:close() end -- a stopped defer_fn timer is not closed for you
           timer = vim.defer_fn(function()
             pcall(vim.fn.writefile, { vim.g.colorscheme_picked }, state_file)
           end, 300)

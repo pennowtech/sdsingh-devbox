@@ -223,17 +223,22 @@ end
 
 -- ── refresh (on save, focus, git changes) ─────────────────────────────────
 
-local watcher, watched_dir, debounce
+local watcher, watched_dir
+-- One timer, reused: a stopped vim.defer_fn timer is never closed, so creating one per
+-- refresh leaked a timer handle each time.
+local debounce = assert(vim.uv.new_timer())
 
 local function watch(root)
   git(root, { "rev-parse", "--absolute-git-dir" }, function(ok, out)
     local dir = ok and vim.trim(out) or nil
     if not dir or dir == watched_dir then return end
-    if watcher then watcher:stop() end
+    if watcher then watcher:stop() watcher:close() end
     watcher, watched_dir = vim.uv.new_fs_event(), dir
-    -- index / HEAD change when anything (lazygit, a terminal, a commit) touches the repo
+    -- index / HEAD change when anything (lazygit, a terminal, a commit) touches the repo.
+    -- *.lock files are git's own temporary files: they come and go with every git command.
     watcher:start(dir, {}, function(_, name)
-      if name and (name:match("^index") or name:match("HEAD") or name:match("^refs")) then
+      if name and not name:match("%.lock$")
+        and (name == "index" or name:match("HEAD") or name:match("^refs")) then
         vim.schedule(function() M.refresh() end)
       end
     end)
@@ -241,16 +246,17 @@ local function watch(root)
 end
 
 function M.refresh()
-  if debounce then debounce:stop() end
-  debounce = vim.defer_fn(function()
-    debounce = nil
+  debounce:stop()
+  debounce:start(150, 0, vim.schedule_wrap(function()
     local root = M.root()
     state.root = root
     if not root then return render() end
     watch(root)
     state.seq = state.seq + 1
     local seq = state.seq
-    git(root, { "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all" }, function(ok, out, err)
+    -- --no-optional-locks: a plain `git status` rewrites .git/index, which the watcher above
+    -- sees as a change, which ran this again: an endless loop of git status in every Neovim.
+    git(root, { "--no-optional-locks", "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all" }, function(ok, out, err)
       if seq ~= state.seq then return end
       if ok then
         state.data[root] = parse(out)
@@ -260,7 +266,7 @@ function M.refresh()
       end
       render()
     end)
-  end, 150)
+  end))
 end
 
 -- ── the sidebar: switch between explorer and Source Control ───────────────
