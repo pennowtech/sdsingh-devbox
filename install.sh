@@ -25,6 +25,9 @@ LINKS=(
   "bin/tmux-weather:.local/bin/tmux-weather"
   "bin/delta-lazygit:.local/bin/delta-lazygit"
   "bin/clipboard-copy:.local/bin/clipboard-copy"
+  "bin/nvim-top:.local/bin/nvim-top"
+  "bin/vscode-top:.local/bin/vscode-top"
+  "bin/tmux-restore-session:.local/bin/tmux-restore-session"
 )
 # macOS: lazygit reads its config from ~/Library/Application Support, not ~/.config
 [ "$(uname -s)" = Darwin ] && LINKS+=("lazygit/config.yml:Library/Application Support/lazygit/config.yml")

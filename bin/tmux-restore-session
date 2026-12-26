@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# tmux-restore-session NAME: bring back one tmux session that was closed, from the newest
+# tmux-resurrect snapshot that still has it: its windows, panes, folders, layouts and Neovim.
+# tmux-continuum only restores when the tmux server starts, and its next save (every 10 min)
+# forgets a closed session; the older snapshots still have it. Used by `t` (shell/zshrc).
+# Exit 1 when no snapshot has the session (or it is already running).
+set -u
+name="${1:?usage: tmux-restore-session NAME}"
+
+tmux has-session -t "=$name" 2>/dev/null && exit 1
+dir=$(tmux show -gqv @resurrect-dir 2>/dev/null)
+dir="${dir/#\~/$HOME}"
+for d in "$dir" "${XDG_DATA_HOME:-$HOME/.local/share}/tmux/resurrect" "$HOME/.tmux/resurrect"; do
+  [ -n "$d" ] && [ -d "$d" ] && { dir="$d"; break; }
+done
+[ -d "$dir" ] || exit 1
+
+# newest snapshot with a pane in that session
+file=""
+for f in $(ls -1t "$dir"/tmux_resurrect_*.txt 2>/dev/null); do
+  if awk -F'\t' -v s="$name" '$1=="pane" && $2==s { found=1; exit } END { exit !found }' "$f"; then file="$f"; break; fi
+done
+[ -n "$file" ] || exit 1
+
+# One line per pane, in window then pane order:
+#   window  pane  path  command  window-name  user-named  layout  window-active  pane-active
+plan=$(awk -F'\t' -v s="$name" '
+  $1=="pane" && $2==s { printf "%09d\t%09d\t%s\t%s\t%s\n", $3, $6, substr($8, 2), $11, $9 }' "$file" |
+  sort | awk -F'\t' -v s="$name" -v f="$file" '
+  BEGIN { while ((getline l < f) > 0) { split(l, x, "\t"); if (x[1]=="window" && x[2]==s) { n[x[3]+0]=substr(x[4],2); lay[x[3]+0]=x[7]; act[x[3]+0]=x[5]; usr[x[3]+0]=(x[8]=="off") } } }
+  { w=$1+0; cmd=$4; sub(/^:/, "", cmd); printf "%d\t%d\t%s\t%s\t%s\t%d\t%s\t%s\t%s\n", w, $2+0, $3, cmd, n[w], usr[w], lay[w], act[w], $5 }')
+[ -n "$plan" ] || exit 1
+
+created=0 last_w="" active_target="" active_pane=""
+declare -A layouts=()
+while IFS=$'\t' read -r w p path cmd wname named layout wactive pactive; do
+  [ -d "$path" ] || path="$HOME"
+  if [ "$created" = 0 ]; then
+    pane=$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -c "$path") || exit 1
+    first=$(tmux display -p -t "$pane" '#{window_index}')
+    [ "$first" != "$w" ] && tmux move-window -s "=$name:$first" -t "=$name:$w"
+    created=1
+  elif [ "$w" != "$last_w" ]; then
+    pane=$(tmux new-window -d -P -F '#{pane_id}' -t "=$name:$w" -c "$path")
+  else
+    pane=$(tmux split-window -d -P -F '#{pane_id}' -t "=$name:$w" -c "$path")
+  fi
+  if [ "$w" != "$last_w" ]; then
+    [ "$named" = 1 ] && tmux rename-window -t "=$name:$w" "$wname"
+    layouts[$w]="$layout"
+    [ "$wactive" = 1 ] && active_target="=$name:$w"
+  fi
+  [ "$pactive" = 1 ] && [ "$wactive" = 1 ] && active_pane="$pane"
+  # Neovim comes back like tmux-resurrect does it: with its session file when there is one
+  case "$cmd" in
+    nvim|nvim\ *|vim|vim\ *)
+      if [ -f "$path/Session.vim" ]; then tmux send-keys -t "$pane" "${cmd%% *} -S" Enter
+      else tmux send-keys -t "$pane" "$cmd" Enter; fi ;;
+  esac
+  last_w="$w"
+done <<<"$plan"
+
+for w in "${!layouts[@]}"; do tmux select-layout -t "=$name:$w" "${layouts[$w]}" 2>/dev/null; done
+[ -n "$active_target" ] && tmux select-window -t "$active_target"
+[ -n "$active_pane" ] && tmux select-pane -t "$active_pane"
+echo "Restored tmux session \"$name\" from $(basename "$file")"

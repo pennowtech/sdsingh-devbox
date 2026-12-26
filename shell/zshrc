@@ -57,9 +57,16 @@ _sd_host=$(python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~
 [ -n "$_sd_host" ] && [ "$_sd_host" != "github.com" ] && export GH_HOST="$_sd_host"
 unset _sd_host
 
-# tmux: `t` opens (or re-attaches to) a session for the current folder; `t name` for that session
+# tmux: `t` (or `t .`) opens / re-attaches to the session for the current folder; `t name` for that one.
+# A session that was closed comes back as it was (windows, panes, folders, Neovim) from the
+# saved snapshots, while tmux is running; when tmux starts, tmux-continuum restores everything.
 t() {
-  local s="${1:-$(basename "$PWD" | tr '.:' '__')}"
+  local s="${1:-.}"
+  [ "$s" = "." ] && s=$(basename "$PWD")
+  s=${s//[.:]/_} # tmux would turn . and : into _ anyway
+  if ! tmux has-session -t "=$s" 2>/dev/null && tmux ls >/dev/null 2>&1; then
+    command -v tmux-restore-session >/dev/null && tmux-restore-session "$s"
+  fi
   if [ -n "$TMUX" ]; then
     tmux has-session -t "=$s" 2>/dev/null || tmux new -d -s "$s" -c "$PWD"
     tmux switch-client -t "=$s"

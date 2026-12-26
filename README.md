@@ -62,7 +62,7 @@ Windows Terminal settings (font, keys that must reach Neovim) and the full walkt
 | `Space h` | Every shortcut, by topic |
 | `Ctrl+Shift+B` | Run a task |
 | `Space g g` / `Space g v` | lazygit / diff view of your changes |
-| `Space i 1` / `2` / `3` | AI chat with Copilot / Claude Code / Codex |
+| `Space a 1` / `2` / `3` | AI chat with Copilot / Claude Code / Codex |
 
 ## Make it yours
 
@@ -101,7 +101,7 @@ shell/              -> ~/.zshrc, ~/.p10k.zsh
 tmux/               -> ~/.tmux.conf, ~/.config/tmux/theme-setup.conf
 lazygit/            -> ~/.config/lazygit/config.yml
 markdownlint/       -> ~/.config/markdownlint/
-bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs, clipboard)
+bin/                -> ~/.local/bin/    (tmux theme picker, switcher, weather, lazygit diffs, clipboard, nvim-top, vscode-top, tmux-restore-session)
 docs/screenshots/   the images above
 ```
 
